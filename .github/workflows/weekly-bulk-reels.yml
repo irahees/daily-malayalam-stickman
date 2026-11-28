@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 180
     env:
       PYTHONUNBUFFERED: "1"
+      GIGGY_API_KEY: ${{ secrets.GIGGY_API_KEY }}
+      GIGGY_VOICE_ID: ${{ secrets.GIGGY_VOICE_ID }}
     steps:
       - uses: actions/checkout@v4
       - name: Prevent duplicate generation on the same UTC/IST date
