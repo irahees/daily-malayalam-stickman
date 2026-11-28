@@ -615,60 +615,36 @@ def draw_scene_frame(index: int, line: str, title: str, frame: int, scene_frames
     FRAMES.mkdir(parents=True, exist_ok=True)
     sky.save(FRAMES / f"frame_{output_frame:06d}.jpg", quality=92, subsampling=0, optimize=True)
 
-def create_voice_sarvam(text: str, destination: Path) -> None:
-    """Generate Malayalam narration using Sarvam Bulbul v3."""
-    api_key = os.getenv("SARVAM_API_KEY")
-    if not api_key:
-        raise RuntimeError("SARVAM_API_KEY is missing from GitHub Actions repository secrets.")
-    if len(text) > 2500:
-        raise RuntimeError("Sarvam Bulbul v3 accepts at most 2500 characters per REST request.")
-
-    payload = {
-        "text": text,
-        "model": "bulbul:v3",
-        "language_code": "ml-IN",
-        "speaker": os.getenv("SARVAM_TTS_SPEAKER", "shubh"),
-        "output_audio_codec": "wav",
-        "speech_sample_rate": 24000,
-        "pace": 1.0,
-        "temperature": 0.6
-    }
-    request = urllib.request.Request(
-        "https://api.sarvam.ai/text-to-speech",
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            "api-subscription-key": api_key
-        },
-        method="POST"
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=240) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        # Never log response bodies or credentials.
-        raise RuntimeError(f"Sarvam TTS HTTP {error.code}.") from error
-    except (urllib.error.URLError, TimeoutError) as error:
-        raise RuntimeError(f"Sarvam TTS connection failed: {error}") from error
-
-    audios = result.get("audios") or []
-    if not audios or not audios[0]:
-        raise RuntimeError("Sarvam TTS response did not contain audio.")
-    import base64
-    try:
-        audio_bytes = base64.b64decode(audios[0], validate=True)
-    except (ValueError, TypeError) as error:
-        raise RuntimeError("Sarvam TTS returned invalid base64 audio.") from error
-    if len(audio_bytes) < 1024 or audio_bytes[:4] != b"RIFF" or audio_bytes[8:12] != b"WAVE":
-        raise RuntimeError("Sarvam TTS did not return a valid WAV audio file.")
-    destination.write_bytes(audio_bytes)
-    print(f"Sarvam TTS audio saved. Model=bulbul:v3, language=ml-IN, bytes={destination.stat().st_size}")
-
-
 def create_voice(text: str, destination: Path) -> None:
-    """Use the configured Sarvam Bulbul v3 Malayalam voice provider only."""
-    create_voice_sarvam(text, destination)
+    """Generate free Malayalam narration with Microsoft Edge neural voices."""
+    if not text.strip():
+        raise RuntimeError("Narration text is empty.")
+    mp3 = destination.with_suffix(".mp3")
+    voices = ("ml-IN-MidhunNeural", "ml-IN-SobhanaNeural")
+    last_error = None
+    for voice in voices:
+        try:
+            subprocess.run(
+                ["python", "-m", "edge_tts", "--voice", voice, "--text", text, "--write-media", str(mp3)],
+                check=True, capture_output=True, text=True, timeout=240
+            )
+            if not mp3.is_file() or mp3.stat().st_size < 1024:
+                raise RuntimeError("Edge TTS returned an empty audio file.")
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(mp3),
+                "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", str(destination)
+            ], check=True)
+            mp3.unlink(missing_ok=True)
+            if not destination.is_file() or destination.stat().st_size < 1024:
+                raise RuntimeError("WAV conversion failed.")
+            print("Free Malayalam Edge TTS voice selected: " + voice)
+            return
+        except Exception as error:
+            last_error = error
+            mp3.unlink(missing_ok=True)
+            print("Edge TTS voice failed; trying the alternate Malayalam voice.")
+    raise RuntimeError("Both free Malayalam Edge TTS voices failed: " + type(last_error).__name__)
+
 
 def probe_duration(audio: Path) -> float:
     result = subprocess.run(
