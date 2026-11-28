@@ -616,34 +616,79 @@ def draw_scene_frame(index: int, line: str, title: str, frame: int, scene_frames
     sky.save(FRAMES / f"frame_{output_frame:06d}.jpg", quality=92, subsampling=0, optimize=True)
 
 def create_voice(text: str, destination: Path) -> None:
-    """Generate free Malayalam narration with Microsoft Edge neural voices."""
+    """Generate Malayalam narration with Giggy's REST Batch TTS API."""
     if not text.strip():
         raise RuntimeError("Narration text is empty.")
-    mp3 = destination.with_suffix(".mp3")
-    voices = ("ml-IN-MidhunNeural", "ml-IN-SobhanaNeural")
-    last_error = None
-    for voice in voices:
+    api_key = os.environ.get("GIGGY_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("GIGGY_API_KEY is missing. Add it to GitHub Actions repository secrets.")
+
+    # Prefer an explicitly configured voice; otherwise discover a public Malayalam voice.
+    voice_id = os.environ.get("GIGGY_VOICE_ID", "").strip()
+    if not voice_id:
+        voices_request = urllib.request.Request(
+            "https://api.giggy.ai/v1/voices?language=Malayalam&limit=20",
+            headers={"xi-api-key": api_key, "Accept": "application/json"},
+            method="GET",
+        )
         try:
-            subprocess.run(
-                ["python", "-m", "edge_tts", "--voice", voice, "--text", text, "--write-media", str(mp3)],
-                check=True, capture_output=True, text=True, timeout=240
-            )
-            if not mp3.is_file() or mp3.stat().st_size < 1024:
-                raise RuntimeError("Edge TTS returned an empty audio file.")
-            subprocess.run([
-                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(mp3),
-                "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", str(destination)
-            ], check=True)
-            mp3.unlink(missing_ok=True)
-            if not destination.is_file() or destination.stat().st_size < 1024:
-                raise RuntimeError("WAV conversion failed.")
-            print("Free Malayalam Edge TTS voice selected: " + voice)
-            return
+            with urllib.request.urlopen(voices_request, timeout=45) as response:
+                voices_payload = json.loads(response.read().decode("utf-8"))
         except Exception as error:
-            last_error = error
-            mp3.unlink(missing_ok=True)
-            print("Edge TTS voice failed; trying the alternate Malayalam voice.")
-    raise RuntimeError("Both free Malayalam Edge TTS voices failed: " + type(last_error).__name__)
+            raise RuntimeError("Giggy could not return its Malayalam voice list: " + type(error).__name__) from error
+        voices = voices_payload.get("voices", []) if isinstance(voices_payload, dict) else []
+        if not voices:
+            raise RuntimeError("Giggy returned no public Malayalam voices. Set GIGGY_VOICE_ID to a valid Malayalam voice UUID.")
+        selected = voices[0]
+        voice_id = str(selected.get("voice_id", "")).strip()
+        if not voice_id:
+            raise RuntimeError("Giggy's first Malayalam voice did not include voice_id.")
+        voice_name = str(selected.get("name") or selected.get("display_name") or "Malayalam voice")
+    else:
+        voice_name = "configured Malayalam voice"
+
+    request_body = {
+        "text": text,
+        "voice_id": voice_id,
+        "model_id": "giggyspeech",
+        "mode": "batch",
+        "output_format": "mp3_24000_160",
+        "voice_settings": {"speed": 1},
+    }
+    request = urllib.request.Request(
+        "https://api.giggy.ai/v1/text-to-speech",
+        data=json.dumps(request_body, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "xi-api-key": api_key,
+            "Content-Type": "application/json",
+            "Accept": "audio/mpeg",
+            "Idempotency-Key": "simuli-" + __import__("uuid").uuid4().hex,
+        },
+        method="POST",
+    )
+    mp3 = destination.with_suffix(".mp3")
+    try:
+        with urllib.request.urlopen(request, timeout=300) as response:
+            audio_bytes = response.read()
+        if len(audio_bytes) < 1024:
+            raise RuntimeError("Giggy returned an empty or unexpectedly small MP3.")
+        mp3.write_bytes(audio_bytes)
+        subprocess.run([
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(mp3),
+            "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", str(destination)
+        ], check=True, timeout=120)
+    except Exception as error:
+        mp3.unlink(missing_ok=True)
+        if isinstance(error, urllib.error.HTTPError):
+            detail = error.read().decode("utf-8", errors="replace")[:500]
+            raise RuntimeError(f"Giggy TTS request failed with HTTP {error.code}: {detail}") from error
+        raise RuntimeError("Giggy Malayalam TTS failed: " + type(error).__name__) from error
+    finally:
+        mp3.unlink(missing_ok=True)
+
+    if not destination.is_file() or destination.stat().st_size < 1024:
+        raise RuntimeError("Giggy MP3 to WAV conversion failed.")
+    print("Giggy Batch Malayalam voice selected: " + voice_name)
 
 
 def probe_duration(audio: Path) -> float:
@@ -664,7 +709,7 @@ def main():
 
     global TITLE, LINES
     TITLE, LINES = generate_story()
-    # One Sarvam TTS call for the complete six-scene narration. Paragraph breaks
+    # One Giggy Batch TTS call for the complete six-scene narration. Paragraph breaks
     # encourage a natural pause between scenes while keeping the daily request count low.
     narration_text = "\n\n".join(LINES)
     audio = OUT / "narration.wav"
