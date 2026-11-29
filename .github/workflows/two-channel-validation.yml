@@ -58,13 +58,7 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y ffmpeg
             python -m pip install -r requirements.txt
-            python - <<'PY'
-            from pathlib import Path
-            from src.create_video import create_voice
-            target = Path("/tmp/simuli-giggy-smoke.wav")
-            create_voice("ഇത് സിമുലി മലയാളം ശബ്ദ പരിശോധനയാണ്.", target)
-            print(f"Giggy Malayalam TTS smoke test passed; audio bytes: {target.stat().st_size}")
-            PY
+            python -c 'from pathlib import Path; from src.create_video import create_voice; p=Path("/tmp/simuli-giggy-smoke.wav"); create_voice("ഇത് സിമുലി മലയാളം ശബ്ദ പരിശോധനയാണ്.", p); print(f"Giggy Malayalam TTS smoke test passed; audio bytes: {p.stat().st_size}")'
           else
             echo "Giggy smoke test skipped: GIGGY_API_KEY is missing."
           fi
