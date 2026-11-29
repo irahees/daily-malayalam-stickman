@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "stories": [
+    {
+      "topic_id": "NEW-001",
+      "topic": "What if Earth stopped rotating for one second?",
+      "ml": {
+        "title": "ഭൂമി ഒരു സെക്കൻഡ് കറങ്ങാതിരുന്നാൽ?",
+        "scenes": [
+          "ഭൂമി ഒരു സെക്കൻഡ് കറങ്ങാതിരുന്നെന്ന് സങ്കൽപ്പിച്ചുനോക്കൂ!",
+          "ഭൂമിയുടെ ഉപരിതലം ഇപ്പോൾ വളരെ വേഗത്തിൽ കിഴക്കോട്ട് സഞ്ചരിക്കുകയാണ്.",
+          "പെട്ടെന്ന് ഭ്രമണം നിലച്ചാൽ വായുവും സമുദ്രജലവും അതേ വേഗത്തിൽ നീങ്ങാൻ ശ്രമിക്കും.",
+          "അതുകൊണ്ട് അതിശക്തമായ കാറ്റും വലിയ സമുദ്രപ്രക്ഷുബ്ധതയും ഉണ്ടാകാം.",
+          "യഥാർത്ഥത്തിൽ ഭൂമിയുടെ ഭ്രമണം പെട്ടെന്ന് നിർത്തുക എന്നത് സാധാരണ സംഭവിക്കാവുന്ന കാര്യമല്ല.",
+          "ഒരു സെക്കൻഡ് മാത്രം എന്നാലും അതിന്റെ ആഘാതം എത്ര വലുതായിരിക്കും!"
+        ]
+      },
+      "en": {
+        "title": "What If Earth Stopped Spinning for One Second?",
+        "scenes": [
+          "Imagine Earth suddenly stopped rotating for just one second!",
+          "Right now, the ground beneath us is moving east as Earth spins.",
+          "If the planet stopped instantly, the atmosphere and oceans would keep moving due to inertia.",
+          "That could create devastating winds and enormous ocean surges.",
+          "This is only a thought experiment; Earth cannot suddenly stop like this in normal conditions.",
+          "Even one second could make the consequences enormous!"
+        ]
+      }
+    },
+    {
+      "topic_id": "NEW-002",
+      "topic": "What if the Moon disappeared tonight?",
+      "ml": {
+        "title": "ഇന്ന് രാത്രി ചന്ദ്രൻ അപ്രത്യക്ഷമായാൽ?",
+        "scenes": [
+          "ഇന്ന് രാത്രി ആകാശത്ത് ചന്ദ്രനെ കാണാനില്ലെന്ന് കരുതൂ!",
+          "ആദ്യം രാത്രിയിലെ പ്രകാശം കുറയും; പല ജീവികളുടെയും സ്വാഭാവിക രാത്രിചക്രം മാറാം.",
+          "കടലിലെ വേലിയേറ്റത്തിലും വേലിയിറക്കത്തിലും ചന്ദ്രന്റെ ഗുരുത്വാകർഷണത്തിന് വലിയ പങ്കുണ്ട്.",
+          "ചന്ദ്രൻ ഇല്ലാതായാൽ വേലിയേറ്റം പൂർണ്ണമായി ഇല്ലാതാകില്ല; സൂര്യനും അതിനെ സ്വാധീനിക്കുന്നു.",
+          "ഭൂമിയുടെ അച്ചുതണ്ടിന്റെ ദീർഘകാല സ്ഥിരതയിലും ചന്ദ്രൻ സഹായിക്കുന്നു.",
+          "ചന്ദ്രനില്ലാത്ത ഭൂമി ഇന്നത്തേതുപോലെ ആയിരിക്കില്ല!"
+        ]
+      },
+      "en": {
+        "title": "What If the Moon Vanished Tonight?",
+        "scenes": [
+          "Imagine looking up tonight and finding that the Moon had vanished!",
+          "Nights would become darker, affecting animals that rely on natural moonlight.",
+          "The Moon's gravity plays a major role in Earth's ocean tides.",
+          "Tides would not disappear completely, because the Sun also influences them.",
+          "The Moon also helps stabilize Earth's tilt over very long periods.",
+          "A Moon-free Earth would be a very different place!"
+        ]
+      }
+    },
+    {
+      "topic_id": "NEW-003",
+      "topic": "What if every bee disappeared?",
+      "ml": {
+        "title": "ലോകത്തിലെ തേനീച്ചകൾ ഇല്ലാതായാൽ?",
+        "scenes": [
+          "ലോകത്തിലെ എല്ലാ തേനീച്ചകളും പെട്ടെന്ന് ഇല്ലാതായെന്ന് കരുതൂ!",
+          "പല പൂച്ചെടികൾക്കും പരാഗണം നടത്താൻ തേനീച്ചകൾ സഹായിക്കുന്നു.",
+          "ചില പഴങ്ങളും പച്ചക്കറികളും വിത്തുകളും ഉണ്ടാകുന്നതിനെ ഇത് ബാധിക്കാം.",
+          "എന്നാൽ എല്ലാ സസ്യങ്ങളും തേനീച്ചകളെ മാത്രം ആശ്രയിക്കുന്നില്ല; മറ്റു പരാഗണജീവികളും ഉണ്ട്.",
+          "ഭക്ഷ്യശൃംഖലയിലും കൃഷിയിലും വലിയ മാറ്റങ്ങൾ സംഭവിക്കാം.",
+          "ചെറിയ തേനീച്ചകൾ പ്രകൃതിക്ക് എത്ര പ്രധാനമാണെന്ന് ഇപ്പോൾ മനസ്സിലായോ?"
+        ]
+      },
+      "en": {
+        "title": "What If Every Bee Disappeared?",
+        "scenes": [
+          "Imagine that every bee on Earth suddenly disappeared!",
+          "Bees help many flowering plants move pollen from one flower to another.",
+          "Some fruits, vegetables, and seeds could become harder to produce.",
+          "But not every plant depends on bees; other pollinators also do important work.",
+          "Farming and food webs could face major changes.",
+          "Tiny bees have a huge role in the natural world!"
+        ]
+      }
+    }
+  ]
+}
