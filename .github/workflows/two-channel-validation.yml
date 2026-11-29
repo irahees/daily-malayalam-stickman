@@ -29,3 +29,28 @@ jobs:
       - name: Run all pipeline tests
         run: |
           python -m pytest -q tests
+
+  configuration-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required configuration without exposing secret values
+        env:
+          GIGGY_API_KEY: ${{ secrets.GIGGY_API_KEY }}
+          GIGGY_VOICE_ID: ${{ secrets.GIGGY_VOICE_ID }}
+          YOUTUBE_ML_CLIENT_ID: ${{ secrets.YOUTUBE_ML_CLIENT_ID }}
+          YOUTUBE_ML_CLIENT_SECRET: ${{ secrets.YOUTUBE_ML_CLIENT_SECRET }}
+          YOUTUBE_ML_REFRESH_TOKEN: ${{ secrets.YOUTUBE_ML_REFRESH_TOKEN }}
+          YOUTUBE_EN_CLIENT_ID: ${{ secrets.YOUTUBE_EN_CLIENT_ID }}
+          YOUTUBE_EN_CLIENT_SECRET: ${{ secrets.YOUTUBE_EN_CLIENT_SECRET }}
+          YOUTUBE_EN_REFRESH_TOKEN: ${{ secrets.YOUTUBE_EN_REFRESH_TOKEN }}
+        run: |
+          for name in GIGGY_API_KEY GIGGY_VOICE_ID YOUTUBE_ML_CLIENT_ID YOUTUBE_ML_CLIENT_SECRET YOUTUBE_ML_REFRESH_TOKEN YOUTUBE_EN_CLIENT_ID YOUTUBE_EN_CLIENT_SECRET YOUTUBE_EN_REFRESH_TOKEN; do
+            if [ -n "${!name}" ]; then
+              echo "$name: configured"
+            else
+              echo "$name: MISSING"
+            fi
+          done
+          echo "Malayalam audience rows: $(($(wc -l < audience_activity_malayalam.csv)-1))"
+          echo "English audience rows: $(($(wc -l < audience_activity_english.csv)-1))"
