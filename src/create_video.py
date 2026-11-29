@@ -601,7 +601,7 @@ def draw_scene_frame(index: int, line: str, title: str, frame: int, scene_frames
     draw.rounded_rectangle((28, 30, 692, 124), radius=22, fill=(17, 27, 43), outline=(246, 190, 87), width=3)
     draw_text(draw, (48, 54), title, font=title_font, fill=(255, 255, 255), stroke_width=1, stroke_fill=(17, 27, 43))
     draw.rounded_rectangle((515, 142, 680, 190), radius=14, fill=(17, 27, 43))
-    draw_text(draw, (535, 151), scene_label, font=get_font(18, True), fill=(255, 213, 125))
+    draw.text((535, 151), scene_label, font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 16), fill=(255, 213, 125))
     accent_colors = [(255, 202, 82), (102, 220, 231), (255, 132, 119), (160, 232, 164), (255, 202, 82), (190, 166, 255)]
     accent = accent_colors[index % len(accent_colors)]
     draw.rounded_rectangle((24, 1038, 696, 1238), radius=25, fill=(15, 24, 37), outline=accent, width=4)
