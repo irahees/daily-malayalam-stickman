@@ -85,25 +85,29 @@ def metadata(story,language):
 
 def main():
     OUT.mkdir(exist_ok=True)
+    # Preflight both channels before consuming Giggy credits or rendering.
+    prepared=[]
+    for lang,prefix,activity in [
+        ("ml","YOUTUBE_ML",ROOT/"audience_activity_malayalam.csv"),
+        ("en","YOUTUBE_EN",ROOT/"audience_activity_english.csv"),
+    ]:
+        keys=[prefix+"_CLIENT_ID",prefix+"_CLIENT_SECRET",prefix+"_REFRESH_TOKEN"]
+        missing=[key for key in keys if not os.getenv(key)]
+        if missing:
+            raise RuntimeError(f"{prefix} OAuth configuration is incomplete; missing: {', '.join(missing)}")
+        slot=choose_publish_at(activity)
+        prepared.append((lang,prefix,slot))
     story,rows=load_story()
     print("Selected new shared topic:",story["topic"])
     ml_video=render_malayalam(story)
     en_video=render_english(story)
     ml_meta=metadata(story,"ml");en_meta=metadata(story,"en")
-    # Reserve the topic durably after both renders succeed, before either channel upload.
-    # This prevents a partial upload failure from causing the same topic to be reused tomorrow.
+    # Reserve only after both videos have rendered successfully.
     save_ledger(rows,story,"rendered_pending_upload")
-    # Publishing is enabled only when both channel-specific credentials and real audience data exist.
-    configs=[
-      ("ml", "YOUTUBE_ML", ROOT/"audience_activity_malayalam.csv", ml_video, ml_meta),
-      ("en", "YOUTUBE_EN", ROOT/"audience_activity_english.csv", en_video, en_meta),
-    ]
+    assets={"ml":(ml_video,ml_meta),"en":(en_video,en_meta)}
     publish_results=[]
-    for lang,prefix,activity,video,meta in configs:
-        keys=[prefix+"_CLIENT_ID",prefix+"_CLIENT_SECRET",prefix+"_REFRESH_TOKEN"]
-        if not all(os.getenv(k) for k in keys):
-            raise RuntimeError(f"{prefix} OAuth secrets are not all configured; videos rendered but upload is blocked.")
-        slot=choose_publish_at(activity)
+    for lang,prefix,slot in prepared:
+        video,meta=assets[lang]
         os.environ["YOUTUBE_CLIENT_ID"]=os.environ[prefix+"_CLIENT_ID"]
         os.environ["YOUTUBE_CLIENT_SECRET"]=os.environ[prefix+"_CLIENT_SECRET"]
         os.environ["YOUTUBE_REFRESH_TOKEN"]=os.environ[prefix+"_REFRESH_TOKEN"]
