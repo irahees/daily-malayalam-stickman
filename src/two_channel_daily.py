@@ -5,7 +5,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 from PIL import Image, ImageDraw, ImageFont
 from english_tts import create_english_voice
-from publish_schedule import choose_publish_at
+from publish_schedule import choose_publish_pair
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"output"
@@ -164,12 +164,10 @@ def main():
 
     # Real audience data is mandatory. The scheduler deliberately refuses
     # empty templates and never substitutes fixed or invented posting times.
-    ml_slot = choose_publish_at(ROOT / "audience_activity_malayalam.csv")
-    en_slot = choose_publish_at(ROOT / "audience_activity_english.csv")
-    if abs((ml_slot - en_slot).total_seconds()) < 4 * 3600:
-        en_slot = choose_publish_at(ROOT / "audience_activity_english.csv", now=ml_slot)
-    if abs((ml_slot - en_slot).total_seconds()) < 4 * 3600:
-        raise RuntimeError("Could not find two audience-derived publish slots at least four hours apart.")
+    ml_slot, en_slot = choose_publish_pair(
+        ROOT / "audience_activity_malayalam.csv",
+        ROOT / "audience_activity_english.csv",
+    )
 
     story, rows = load_story()
     print("Selected new shared topic:", story["topic"])
