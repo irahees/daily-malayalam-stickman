@@ -79,7 +79,7 @@ jobs:
           PYTHONPATH=src python -c 'import json; from pathlib import Path; from two_channel_daily import render_english; b=json.loads(Path("data/bilingual_story_bank.json").read_text(encoding="utf-8")); render_english(b["stories"][0])'
       - name: Verify both MP4 streams are 1080x1920 at 30fps with audio
         run: |
-          python -c 'import json,subprocess; from pathlib import Path; files=["output/daily_malayalam_stickman.mp4","output/simuli_english.mp4"]; exec("for f in files:\n p=subprocess.run([\"ffprobe\",\"-v\",\"error\",\"-show_entries\",\"stream=codec_type,width,height,r_frame_rate\",\"-of\",\"json\",f],check=True,capture_output=True,text=True); s=json.loads(p.stdout)[\"streams\"]; v=next(x for x in s if x[\"codec_type\"]==\"video\"); assert (v[\"width\"],v[\"height\"],v[\"r_frame_rate\"])==(1080,1920,\"30/1\"), (f,v); assert any(x[\"codec_type\"]==\"audio\" for x in s), f; assert Path(f).stat().st_size>50000, f; print(f+\": video/audio OK\")")'
+          python tests/verify_rendered_mp4.py
       - name: Save rendered smoke-test videos
         if: always()
         uses: actions/upload-artifact@v4
