@@ -63,7 +63,7 @@ def schedule(token: str, c: dict, url: str, meta: dict, due_at: str) -> dict:
     data=gql(token,"""mutation Create($input:CreatePostInput!){createPost(input:$input){... on PostActionSuccess{post{id status dueAt channelId}} ... on MutationError{message}}}""",
         {"input":{"channelId":c["id"],"text":description,"schedulingType":"automatic","mode":"customScheduled","dueAt":due_at,
           "assets":[{"video":{"url":url,"metadata":{"title":title,"thumbnailOffset":1200}}}],
-          "metadata":{"youtube":{"title":title,"categoryId":"27","privacy":"public","notifySubscribers":True,"madeForKids":False}}}})
+          "metadata":{"youtube":{"type":"short","title":title,"categoryId":"27","privacy":"public","notifySubscribers":True,"madeForKids":False}}}})
     result=data.get("createPost") or {}
     if result.get("message"): raise RuntimeError(f"Buffer rejected {title}: {result['message']}")
     post=result.get("post") or {}
