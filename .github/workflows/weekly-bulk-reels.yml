@@ -1,7 +1,5 @@
-name: Daily Malayalam Video Batch
+name: Legacy Malayalam-only batch (manual only)
 on:
-  schedule:
-    - cron: "30 2 * * *" # Daily 08:00 IST; generation and storage only
   workflow_dispatch:
 
 permissions:
