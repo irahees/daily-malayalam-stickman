@@ -1,8 +1,6 @@
-name: Weekly YouTube Instagram Sync Audit
+name: Legacy cross-platform sync audit (manual only)
 
 on:
-  schedule:
-    - cron: "30 13 * * 0" # Sunday 19:00 IST
   workflow_dispatch:
     inputs:
       create_missing_drafts:
