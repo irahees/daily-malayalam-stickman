@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "stories": [
+    {
+      "topic_id": "NEW-001",
+      "topic": "What if Earth stopped rotating for one second?",
+      "ml": {
+        "title": "ഭൂമി ഒരു സെക്കൻഡ് കറങ്ങാതിരുന്നാൽ?",
+        "scenes": [
+          "ഭൂമി ഒരു സെക്കൻഡ് കറങ്ങാതിരുന്നെന്ന് സങ്കൽപ്പിച്ചുനോക്കൂ!",
+          "ഭൂമിയുടെ ഉപരിതലം ഇപ്പോൾ വളരെ വേഗത്തിൽ കിഴക്കോട്ട് സഞ്ചരിക്കുകയാണ്.",
+          "പെട്ടെന്ന് ഭ്രമണം നിലച്ചാൽ വായുവും സമുദ്രജലവും അതേ വേഗത്തിൽ നീങ്ങാൻ ശ്രമിക്കും.",
+          "അതുകൊണ്ട് അതിശക്തമായ കാറ്റും വലിയ സമുദ്രപ്രക്ഷുബ്ധതയും ഉണ്ടാകാം.",
+          "യഥാർത്ഥത്തിൽ ഭൂമിയുടെ ഭ്രമണം പെട്ടെന്ന് നിർത്തുക എന്നത് സാധാരണ സംഭവിക്കാവുന്ന കാര്യമല്ല.",
+          "ഒരു സെക്കൻഡ് മാത്രം എന്നാലും അതിന്റെ ആഘാതം എത്ര വലുതായിരിക്കും!"
+        ]
+      },
+      "en": {
+        "title": "What If Earth Stopped Spinning for One Second?",
+        "scenes": [
+          "Imagine Earth suddenly stopped rotating for just one second!",
+          "Right now, the ground beneath us is moving east as Earth spins.",
+          "If the planet stopped instantly, the atmosphere and oceans would keep moving due to inertia.",
+          "That could create devastating winds and enormous ocean surges.",
+          "This is only a thought experiment; Earth cannot suddenly stop like this in normal conditions.",
+          "Even one second could make the consequences enormous!"
+        ]
+      }
+    },
+    {
+      "topic_id": "NEW-002",
+      "topic": "What if the Moon disappeared tonight?",
+      "ml": {
+        "title": "ഇന്ന് രാത്രി ചന്ദ്രൻ അപ്രത്യക്ഷമായാൽ?",
+        "scenes": [
+          "ഇന്ന് രാത്രി ആകാശത്ത് ചന്ദ്രനെ കാണാനില്ലെന്ന് കരുതൂ!",
+          "ആദ്യം രാത്രിയിലെ പ്രകാശം കുറയും; പല ജീവികളുടെയും സ്വാഭാവിക രാത്രിചക്രം മാറാം.",
+          "കടലിലെ വേലിയേറ്റത്തിലും വേലിയിറക്കത്തിലും ചന്ദ്രന്റെ ഗുരുത്വാകർഷണത്തിന് വലിയ പങ്കുണ്ട്.",
+          "ചന്ദ്രൻ ഇല്ലാതായാൽ വേലിയേറ്റം പൂർണ്ണമായി ഇല്ലാതാകില്ല; സൂര്യനും അതിനെ സ്വാധീനിക്കുന്നു.",
+          "ഭൂമിയുടെ അച്ചുതണ്ടിന്റെ ദീർഘകാല സ്ഥിരതയിലും ചന്ദ്രൻ സഹായിക്കുന്നു.",
+          "ചന്ദ്രനില്ലാത്ത ഭൂമി ഇന്നത്തേതുപോലെ ആയിരിക്കില്ല!"
+        ]
+      },
+      "en": {
+        "title": "What If the Moon Vanished Tonight?",
+        "scenes": [
+          "Imagine looking up tonight and finding that the Moon had vanished!",
+          "Nights would become darker, affecting animals that rely on natural moonlight.",
+          "The Moon's gravity plays a major role in Earth's ocean tides.",
+          "Tides would not disappear completely, because the Sun also influences them.",
+          "The Moon also helps stabilize Earth's tilt over very long periods.",
+          "A Moon-free Earth would be a very different place!"
+        ]
+      }
+    },
+    {
+      "topic_id": "NEW-003",
+      "topic": "What if every bee disappeared?",
+      "ml": {
+        "title": "ലോകത്തിലെ തേനീച്ചകൾ ഇല്ലാതായാൽ?",
+        "scenes": [
+          "ലോകത്തിലെ എല്ലാ തേനീച്ചകളും പെട്ടെന്ന് ഇല്ലാതായെന്ന് കരുതൂ!",
+          "പല പൂച്ചെടികൾക്കും പരാഗണം നടത്താൻ തേനീച്ചകൾ സഹായിക്കുന്നു.",
+          "ചില പഴങ്ങളും പച്ചക്കറികളും വിത്തുകളും ഉണ്ടാകുന്നതിനെ ഇത് ബാധിക്കാം.",
+          "എന്നാൽ എല്ലാ സസ്യങ്ങളും തേനീച്ചകളെ മാത്രം ആശ്രയിക്കുന്നില്ല; മറ്റു പരാഗണജീവികളും ഉണ്ട്.",
+          "ഭക്ഷ്യശൃംഖലയിലും കൃഷിയിലും വലിയ മാറ്റങ്ങൾ സംഭവിക്കാം.",
+          "ചെറിയ തേനീച്ചകൾ പ്രകൃതിക്ക് എത്ര പ്രധാനമാണെന്ന് ഇപ്പോൾ മനസ്സിലായോ?"
+        ]
+      },
+      "en": {
+        "title": "What If Every Bee Disappeared?",
+        "scenes": [
+          "Imagine that every bee on Earth suddenly disappeared!",
+          "Bees help many flowering plants move pollen from one flower to another.",
+          "Some fruits, vegetables, and seeds could become harder to produce.",
+          "But not every plant depends on bees; other pollinators also do important work.",
+          "Farming and food webs could face major changes.",
+          "Tiny bees have a huge role in the natural world!"
+        ]
+      }
+    },
+    {
+      "topic_id": "NEW-004",
+      "topic": "What if all trees disappeared?",
+      "ml": {
+        "title": "എല്ലാ മരങ്ങളും ഇല്ലാതായാൽ?",
+        "scenes": [
+          "ലോകത്തിലെ എല്ലാ മരങ്ങളും പെട്ടെന്ന് ഇല്ലാതായെന്ന് കരുതൂ!",
+          "മരങ്ങൾ കാർബൺ ഡൈഓക്സൈഡ് ആഗിരണം ചെയ്ത് ഓക്സിജൻ പുറത്തുവിടാൻ സഹായിക്കുന്നു.",
+          "പല പക്ഷികൾക്കും മൃഗങ്ങൾക്കും മരങ്ങൾ വീടും ഭക്ഷണവും നൽകുന്നു.",
+          "മരങ്ങൾ ഇല്ലെങ്കിൽ മണ്ണൊലിപ്പും ചൂടും ചില പ്രദേശങ്ങളിൽ കൂടാം.",
+          "എന്നാൽ പുല്ലുകളും മറ്റു സസ്യങ്ങളും പ്രകൃതിയിൽ തുടരും; അവയ്ക്കും പ്രധാന പങ്കുണ്ട്.",
+          "മരങ്ങൾ സംരക്ഷിക്കുന്നത് നമ്മുടെ ഭാവിക്ക് അത്യാവശ്യമാണ്!"
+        ]
+      },
+      "en": {
+        "title": "What If All Trees Disappeared?",
+        "scenes": [
+          "Imagine every tree on Earth suddenly disappeared!",
+          "Trees absorb carbon dioxide and release oxygen through photosynthesis.",
+          "They provide food and shelter for countless birds and animals.",
+          "Without trees, soil erosion and local heat could increase in many places.",
+          "Other plants would still exist, but forests and ecosystems would change dramatically.",
+          "Protecting trees is essential for a healthy future!"
+        ]
+      }
+    },
+    {
+      "topic_id": "NEW-005",
+      "topic": "What if electricity disappeared for 24 hours?",
+      "ml": {
+        "title": "24 മണിക്കൂർ വൈദ്യുതി ഇല്ലാതായാൽ?",
+        "scenes": [
+          "ഒരു ദിവസം മുഴുവൻ വൈദ്യുതി ഇല്ലെന്ന് സങ്കൽപ്പിക്കൂ!",
+          "വീടുകളിലെ ലൈറ്റുകളും ഫാനുകളും പല ഉപകരണങ്ങളും പ്രവർത്തിക്കില്ല.",
+          "ഇന്റർനെറ്റ്, മൊബൈൽ ടവറുകൾ, ആശുപത്രി ഉപകരണങ്ങൾ എന്നിവയ്ക്ക് ബാക്കപ്പ് വൈദ്യുതി ആവശ്യമായി വരും.",
+          "ഫ്രിഡ്ജ് പ്രവർത്തിക്കാത്തതിനാൽ ഭക്ഷണം തണുപ്പിച്ച് സൂക്ഷിക്കുന്നത് ബുദ്ധിമുട്ടാകും.",
+          "വൈദ്യുതി നിലച്ചാലും ചില സേവനങ്ങൾ ജനറേറ്ററുകളും ബാറ്ററികളും ഉപയോഗിച്ച് തുടരും.",
+          "ഒരു ദിവസത്തെ വൈദ്യുതി മുടക്കം പോലും നമ്മുടെ ആശ്രയം എത്ര വലുതെന്ന് കാണിക്കും!"
+        ]
+      },
+      "en": {
+        "title": "What If Electricity Disappeared for 24 Hours?",
+        "scenes": [
+          "Imagine the entire world lost electricity for one full day!",
+          "Lights, fans, and many household devices would stop working.",
+          "Mobile networks, internet systems, and hospitals would rely on backup power.",
+          "Keeping food cold would become difficult without working refrigerators.",
+          "Some essential services could continue using generators and batteries.",
+          "Even one day would reveal how much modern life depends on electricity!"
+        ]
+      }
+    },
+    {
+      "topic_id": "NEW-006",
+      "topic": "What if Earth had no atmosphere?",
+      "ml": {
+        "title": "ഭൂമിക്ക് അന്തരീക്ഷമില്ലെങ്കിൽ?",
+        "scenes": [
+          "ഭൂമിക്ക് ചുറ്റും വായുവിന്റെ ഒരു പാളിയും ഇല്ലെന്ന് കരുതൂ!",
+          "ശ്വസിക്കാൻ വായു ഇല്ലാത്തതിനാൽ മനുഷ്യർക്കും മൃഗങ്ങൾക്കും ജീവിക്കാൻ കഴിയില്ല.",
+          "അന്തരീക്ഷം സൂര്യനിൽ നിന്നുള്ള അപകടകരമായ കിരണങ്ങളിൽ നിന്ന് നമ്മെ സംരക്ഷിക്കുന്നു.",
+          "പകൽ ചൂടും രാത്രിയിലെ തണുപ്പും അതിവിശാലമായി മാറും.",
+          "ശബ്ദം സഞ്ചരിക്കാൻ വായു ഇല്ലാത്തതിനാൽ സാധാരണ ശബ്ദങ്ങളും കേൾക്കാനാവില്ല.",
+          "ജീവൻ നിലനിൽക്കാൻ ഭൂമിയുടെ അന്തരീക്ഷം എത്ര പ്രധാനമാണെന്ന് മനസ്സിലായോ?"
+        ]
+      },
+      "en": {
+        "title": "What If Earth Had No Atmosphere?",
+        "scenes": [
+          "Imagine Earth without the layer of gases surrounding it!",
+          "Without breathable air, humans and animals could not survive.",
+          "The atmosphere protects us from much of the Sun's harmful radiation.",
+          "Temperatures would swing dramatically between day and night.",
+          "Sound needs a medium like air, so ordinary sounds would not travel.",
+          "Earth's atmosphere is one of the key reasons life can exist here!"
+        ]
+      }
+    },
+    {
+      "topic_id": "NEW-007",
+      "topic": "What if gravity became half as strong?",
+      "ml": {
+        "title": "ഗുരുത്വാകർഷണം പകുതിയായാൽ?",
+        "scenes": [
+          "ഭൂമിയിലെ ഗുരുത്വാകർഷണം പകുതിയായി കുറഞ്ഞെന്ന് സങ്കൽപ്പിക്കൂ!",
+          "നമ്മുടെ ശരീരഭാരം ഇപ്പോഴുള്ളതിന്റെ പകുതിയായി അനുഭവപ്പെടും.",
+          "ചാടുമ്പോൾ കൂടുതൽ ഉയരത്തിൽ പോകാനും കൂടുതൽ നേരം വായുവിൽ നിൽക്കാനും കഴിയും.",
+          "എന്നാൽ അന്തരീക്ഷവും സമുദ്രങ്ങളും ഭൂമിയോട് ബന്ധപ്പെട്ടു നിൽക്കുന്ന രീതിയും മാറും.",
+          "കെട്ടിടങ്ങൾക്കും പാലങ്ങൾക്കും രൂപകൽപ്പനയിൽ പുതിയ കണക്കുകൾ ആവശ്യമായി വരും.",
+          "ഗുരുത്വാകർഷണം നമ്മുടെ ജീവിതത്തെ എത്രമാത്രം നിയന്ത്രിക്കുന്നു!"
+        ]
+      },
+      "en": {
+        "title": "What If Gravity Became Half as Strong?",
+        "scenes": [
+          "Imagine Earth's gravity suddenly became half as strong!",
+          "Your weight would feel roughly half of what it is now.",
+          "You could jump higher and stay in the air longer.",
+          "The atmosphere and oceans would also respond to the weaker pull.",
+          "Buildings, bridges, and many engineered systems would face new challenges.",
+          "Gravity quietly shapes almost every part of life on Earth!"
+        ]
+      }
+    },
+    {
+      "topic_id": "NEW-008",
+      "topic": "What if the oceans disappeared?",
+      "ml": {
+        "title": "സമുദ്രങ്ങൾ ഇല്ലാതായാൽ?",
+        "scenes": [
+          "ഭൂമിയിലെ എല്ലാ സമുദ്രങ്ങളും പെട്ടെന്ന് ഇല്ലാതായെന്ന് കരുതൂ!",
+          "ഭൂമിയുടെ കാലാവസ്ഥ നിയന്ത്രിക്കുന്നതിൽ സമുദ്രങ്ങൾക്ക് വലിയ പങ്കുണ്ട്.",
+          "മത്സ്യങ്ങളും തിമിംഗലങ്ങളും അനേകം സമുദ്രജീവികളും അവരുടെ ആവാസവ്യവസ്ഥ നഷ്ടപ്പെടും.",
+          "മഴയുടെ ചക്രവും വായുവിലെ ഈർപ്പവും വലിയ രീതിയിൽ മാറും.",
+          "ലോകത്തിലെ ഭക്ഷ്യവിതരണവും വ്യാപാരവും തീരദേശ ജീവിതവും തകരാറിലാകും.",
+          "സമുദ്രങ്ങൾ വെറും വെള്ളമല്ല; ഭൂമിയുടെ ജീവൻ നിലനിർത്തുന്ന സംവിധാനമാണ്!"
+        ]
+      },
+      "en": {
+        "title": "What If the Oceans Disappeared?",
+        "scenes": [
+          "Imagine every ocean on Earth suddenly vanished!",
+          "Oceans play a major role in regulating the planet's climate.",
+          "Fish, whales, and countless marine species would lose their habitats.",
+          "The water cycle, rainfall patterns, and atmospheric moisture would change drastically.",
+          "Food supplies, global trade, and coastal communities would be deeply affected.",
+          "Oceans are not just water; they are vital to life on our planet!"
+        ]
+      }
+    },
+    {
+      "topic_id": "NEW-009",
+      "topic": "What if all satellites stopped working?",
+      "ml": {
+        "title": "എല്ലാ ഉപഗ്രഹങ്ങളും പ്രവർത്തനം നിർത്തിയാൽ?",
+        "scenes": [
+          "ലോകത്തിലെ എല്ലാ ഉപഗ്രഹങ്ങളും ഒരേസമയം പ്രവർത്തനം നിർത്തിയെന്ന് കരുതൂ!",
+          "GPS സഹായത്തോടെ വഴി കണ്ടെത്തുന്നത് പലർക്കും ബുദ്ധിമുട്ടാകും.",
+          "കാലാവസ്ഥ നിരീക്ഷണത്തിനും ചുഴലിക്കാറ്റ് മുന്നറിയിപ്പുകൾക്കും കൂടുതൽ വെല്ലുവിളികൾ ഉണ്ടാകും.",
+          "ചില ടെലിവിഷൻ, ആശയവിനിമയ സേവനങ്ങളും ബാധിക്കപ്പെടാം.",
+          "എന്നാൽ എല്ലാ ഇന്റർനെറ്റും ഉടൻ നിലയ്ക്കില്ല; ഭൂമിയിലെ കേബിളുകളും മറ്റു സംവിധാനങ്ങളും തുടരും.",
+          "നമ്മുടെ ദൈനംദിന ജീവിതത്തിൽ ഉപഗ്രഹങ്ങൾ എത്രത്തോളം സഹായിക്കുന്നുവെന്ന് കണ്ടോ?"
+        ]
+      },
+      "en": {
+        "title": "What If All Satellites Stopped Working?",
+        "scenes": [
+          "Imagine every satellite in orbit suddenly stopped working!",
+          "Finding routes with GPS would become difficult for many people.",
+          "Weather monitoring and early warnings for severe storms would face major setbacks.",
+          "Some television and communication services could also be disrupted.",
+          "But not all internet would vanish; undersea cables and ground networks would still operate.",
+          "Satellites quietly support far more of daily life than most people realize!"
+        ]
+      }
+    },
+    {
+      "topic_id": "NEW-010",
+      "topic": "What if plastic vanished overnight?",
+      "ml": {
+        "title": "പ്ലാസ്റ്റിക് ഒരു രാത്രികൊണ്ട് ഇല്ലാതായാൽ?",
+        "scenes": [
+          "ലോകത്തിലെ പ്ലാസ്റ്റിക് എല്ലാം ഒരു രാത്രികൊണ്ട് ഇല്ലാതായെന്ന് കരുതൂ!",
+          "പ്ലാസ്റ്റിക് മാലിന്യം മൂലം ബുദ്ധിമുട്ടുന്ന കടൽജീവികൾക്ക് ആശ്വാസമാകാം.",
+          "എന്നാൽ ഭക്ഷണ പാക്കേജിംഗ്, മെഡിക്കൽ ഉപകരണങ്ങൾ, വാഹനഭാഗങ്ങൾ എന്നിവയിലും പ്ലാസ്റ്റിക് ഉപയോഗിക്കുന്നു.",
+          "അതിനാൽ പല വ്യവസായങ്ങൾക്കും ഉടൻ പകരം വസ്തുക്കൾ കണ്ടെത്തേണ്ടിവരും.",
+          "പ്ലാസ്റ്റിക് മുഴുവൻ ഇല്ലാതാക്കുന്നതിനെക്കാൾ ഉത്തരവാദിത്തത്തോടെ ഉപയോഗിക്കുകയും പുനരുപയോഗിക്കുകയും ചെയ്യുന്നതാണ് പ്രായോഗികം.",
+          "പ്ലാസ്റ്റിക് ഉപയോഗം കുറയ്ക്കാൻ നിങ്ങൾക്ക് ഇന്ന് എന്ത് മാറ്റം വരുത്താം?"
+        ]
+      },
+      "en": {
+        "title": "What If Plastic Vanished Overnight?",
+        "scenes": [
+          "Imagine all plastic on Earth vanished overnight!",
+          "Many ocean animals would be spared from plastic pollution and entanglement.",
+          "But plastic is also used in food packaging, medical equipment, and vehicle parts.",
+          "Industries would urgently need safe and reliable replacement materials.",
+          "Using less plastic and improving reuse and recycling is more practical than an instant disappearance.",
+          "What is one change you could make to reduce plastic waste today?"
+        ]
+      }
+    }
+  ]
+}

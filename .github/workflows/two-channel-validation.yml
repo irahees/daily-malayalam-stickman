@@ -1,0 +1,85 @@
+name: Buffer-only bilingual pipeline validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/two-channel-youtube-publishing]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install 2D pipeline dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+      - name: Compile Python modules
+        run: python -m compileall -q src tests
+      - name: Run pipeline unit tests
+        run: python -m pytest -q tests
+      - name: Verify no YouTube Data API is imported by the production workflow
+        run: |
+          ! grep -Eq 'youtube_publish|googleapiclient|YOUTUBE_.*(CLIENT|SECRET|REFRESH)' src/two_channel_daily.py src/buffer_publish.py .github/workflows/daily-bilingual-youtube.yml
+
+  configuration-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Report required secrets and audience-data readiness
+        env:
+          GIGGY_API_KEY: ${{ secrets.GIGGY_API_KEY }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: |
+          set -euo pipefail
+          for name in GIGGY_API_KEY BUFFER_API_KEY; do
+            if [ -n "${!name}" ]; then echo "$name: configured"; else echo "$name: MISSING"; fi
+          done
+          echo "Malayalam audience rows: $(($(wc -l < audience_activity_malayalam.csv)-1)) / 105"
+          echo "English audience rows: $(($(wc -l < audience_activity_english.csv)-1)) / 105"
+          echo "No synthetic activity scores are generated."
+
+  render-smoke:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg, fonts and free English TTS
+        run: |
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y ffmpeg espeak-ng fonts-noto-core fonts-noto-extra fonts-dejavu-core fontconfig libraqm-dev libharfbuzz-dev libfribidi-dev libjpeg-dev pkg-config
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Render Malayalam Giggy and English free-TTS 2D samples
+        env:
+          GIGGY_API_KEY: ${{ secrets.GIGGY_API_KEY }}
+          GIGGY_VOICE_ID: ${{ secrets.GIGGY_VOICE_ID }}
+        run: |
+          set -euo pipefail
+          python -c 'import json; from pathlib import Path; b=json.loads(Path("data/bilingual_story_bank.json").read_text(encoding="utf-8")); Path("output").mkdir(exist_ok=True); Path("output/story.json").write_text(json.dumps({"title":b["stories"][0]["ml"]["title"],"scenes":b["stories"][0]["ml"]["scenes"]},ensure_ascii=False),encoding="utf-8")'
+          python src/create_video.py
+          PYTHONPATH=src python -c 'import json; from pathlib import Path; from two_channel_daily import render_english; b=json.loads(Path("data/bilingual_story_bank.json").read_text(encoding="utf-8")); render_english(b["stories"][0])'
+      - name: Verify both MP4 streams are vertical 1080x1920 at 30fps with audio
+        run: python tests/verify_rendered_mp4.py
+      - name: Save rendered smoke-test videos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simuli-render-smoke-${{ github.run_id }}
+          path: |
+            output/daily_malayalam_stickman.mp4
+            output/simuli_english.mp4
+          if-no-files-found: warn
+          retention-days: 7

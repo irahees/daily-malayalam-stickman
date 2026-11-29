@@ -601,7 +601,7 @@ def draw_scene_frame(index: int, line: str, title: str, frame: int, scene_frames
     draw.rounded_rectangle((28, 30, 692, 124), radius=22, fill=(17, 27, 43), outline=(246, 190, 87), width=3)
     draw_text(draw, (48, 54), title, font=title_font, fill=(255, 255, 255), stroke_width=1, stroke_fill=(17, 27, 43))
     draw.rounded_rectangle((515, 142, 680, 190), radius=14, fill=(17, 27, 43))
-    draw_text(draw, (535, 151), scene_label, font=get_font(18, True), fill=(255, 213, 125))
+    draw.text((535, 151), scene_label, font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 16), fill=(255, 213, 125))
     accent_colors = [(255, 202, 82), (102, 220, 231), (255, 132, 119), (160, 232, 164), (255, 202, 82), (190, 166, 255)]
     accent = accent_colors[index % len(accent_colors)]
     draw.rounded_rectangle((24, 1038, 696, 1238), radius=25, fill=(15, 24, 37), outline=accent, width=4)
@@ -615,60 +615,81 @@ def draw_scene_frame(index: int, line: str, title: str, frame: int, scene_frames
     FRAMES.mkdir(parents=True, exist_ok=True)
     sky.save(FRAMES / f"frame_{output_frame:06d}.jpg", quality=92, subsampling=0, optimize=True)
 
-def create_voice_sarvam(text: str, destination: Path) -> None:
-    """Generate Malayalam narration using Sarvam Bulbul v3."""
-    api_key = os.getenv("SARVAM_API_KEY")
+def create_voice(text: str, destination: Path) -> None:
+    """Generate Malayalam narration with Giggy's REST Batch TTS API."""
+    if not text.strip():
+        raise RuntimeError("Narration text is empty.")
+    api_key = os.environ.get("GIGGY_API_KEY", "").strip()
     if not api_key:
-        raise RuntimeError("SARVAM_API_KEY is missing from GitHub Actions repository secrets.")
-    if len(text) > 2500:
-        raise RuntimeError("Sarvam Bulbul v3 accepts at most 2500 characters per REST request.")
+        raise RuntimeError("GIGGY_API_KEY is missing. Add it to GitHub Actions repository secrets.")
 
-    payload = {
+    # Prefer an explicitly configured voice; otherwise discover a public Malayalam voice.
+    voice_id = os.environ.get("GIGGY_VOICE_ID", "").strip()
+    if not voice_id:
+        voices_request = urllib.request.Request(
+            "https://api.giggy.ai/v1/voices?language=Malayalam&limit=20",
+            headers={"xi-api-key": api_key, "Accept": "application/json"},
+            method="GET",
+        )
+        try:
+            with urllib.request.urlopen(voices_request, timeout=45) as response:
+                voices_payload = json.loads(response.read().decode("utf-8"))
+        except Exception as error:
+            raise RuntimeError("Giggy could not return its Malayalam voice list: " + type(error).__name__) from error
+        voices = voices_payload.get("voices", []) if isinstance(voices_payload, dict) else []
+        if not voices:
+            raise RuntimeError("Giggy returned no public Malayalam voices. Set GIGGY_VOICE_ID to a valid Malayalam voice UUID.")
+        selected = voices[0]
+        voice_id = str(selected.get("voice_id", "")).strip()
+        if not voice_id:
+            raise RuntimeError("Giggy's first Malayalam voice did not include voice_id.")
+        voice_name = str(selected.get("name") or selected.get("display_name") or "Malayalam voice")
+    else:
+        voice_name = "configured Malayalam voice"
+
+    request_body = {
         "text": text,
-        "model": "bulbul:v3",
-        "language_code": "ml-IN",
-        "speaker": os.getenv("SARVAM_TTS_SPEAKER", "shubh"),
-        "output_audio_codec": "wav",
-        "speech_sample_rate": 24000,
-        "pace": 1.0,
-        "temperature": 0.6
+        "voice_id": voice_id,
+        "model_id": "giggyspeech",
+        "mode": "batch",
+        "output_format": "mp3_24000_160",
+        "voice_settings": {"speed": 1},
     }
     request = urllib.request.Request(
-        "https://api.sarvam.ai/text-to-speech",
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        "https://api.giggy.ai/v1/text-to-speech",
+        data=json.dumps(request_body, ensure_ascii=False).encode("utf-8"),
         headers={
+            "xi-api-key": api_key,
             "Content-Type": "application/json",
-            "Accept": "application/json",
-            "api-subscription-key": api_key
+            "Accept": "audio/mpeg",
+            "Idempotency-Key": "simuli-" + __import__("uuid").uuid4().hex,
         },
-        method="POST"
+        method="POST",
     )
+    mp3 = destination.with_suffix(".mp3")
     try:
-        with urllib.request.urlopen(request, timeout=240) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        # Never log response bodies or credentials.
-        raise RuntimeError(f"Sarvam TTS HTTP {error.code}.") from error
-    except (urllib.error.URLError, TimeoutError) as error:
-        raise RuntimeError(f"Sarvam TTS connection failed: {error}") from error
+        with urllib.request.urlopen(request, timeout=300) as response:
+            audio_bytes = response.read()
+        if len(audio_bytes) < 1024:
+            raise RuntimeError("Giggy returned an empty or unexpectedly small MP3.")
+        mp3.write_bytes(audio_bytes)
+        subprocess.run([
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(mp3),
+            "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", str(destination)
+        ], check=True, timeout=120)
+    except Exception as error:
+        mp3.unlink(missing_ok=True)
+        if isinstance(error, urllib.error.HTTPError):
+            detail = error.read().decode("utf-8", errors="replace")[:500]
+            raise RuntimeError(f"Giggy TTS request failed with HTTP {error.code}: {detail}") from error
+        raise RuntimeError("Giggy Malayalam TTS failed: " + type(error).__name__) from error
+    finally:
+        mp3.unlink(missing_ok=True)
 
-    audios = result.get("audios") or []
-    if not audios or not audios[0]:
-        raise RuntimeError("Sarvam TTS response did not contain audio.")
-    import base64
-    try:
-        audio_bytes = base64.b64decode(audios[0], validate=True)
-    except (ValueError, TypeError) as error:
-        raise RuntimeError("Sarvam TTS returned invalid base64 audio.") from error
-    if len(audio_bytes) < 1024 or audio_bytes[:4] != b"RIFF" or audio_bytes[8:12] != b"WAVE":
-        raise RuntimeError("Sarvam TTS did not return a valid WAV audio file.")
-    destination.write_bytes(audio_bytes)
-    print(f"Sarvam TTS audio saved. Model=bulbul:v3, language=ml-IN, bytes={destination.stat().st_size}")
+    if not destination.is_file() or destination.stat().st_size < 1024:
+        raise RuntimeError("Giggy MP3 to WAV conversion failed.")
+    print("Giggy Batch Malayalam voice selected: " + voice_name)
 
-
-def create_voice(text: str, destination: Path) -> None:
-    """Use the configured Sarvam Bulbul v3 Malayalam voice provider only."""
-    create_voice_sarvam(text, destination)
 
 def probe_duration(audio: Path) -> float:
     result = subprocess.run(
@@ -688,7 +709,7 @@ def main():
 
     global TITLE, LINES
     TITLE, LINES = generate_story()
-    # One Sarvam TTS call for the complete six-scene narration. Paragraph breaks
+    # One Giggy Batch TTS call for the complete six-scene narration. Paragraph breaks
     # encourage a natural pause between scenes while keeping the daily request count low.
     narration_text = "\n\n".join(LINES)
     audio = OUT / "narration.wav"
@@ -724,7 +745,4 @@ def main():
 
 
 if __name__ == "__main__":
-    # The public entry point is now 3D-only. Keep the legacy 2D helpers for
-    # shared Malayalam text shaping, but never generate a new 2D video.
-    import create_video_3d
-    create_video_3d.main()
+    main()

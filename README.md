@@ -1,54 +1,37 @@
-# Daily Malayalam Stickman
+# Simuli — Bilingual What If Shorts
 
-A free-first automation project for creating vertical Malayalam stickman videos and preparing them for Instagram Reels, Instagram Stories, and YouTube Shorts.
+This repository builds the Simuli Malayalam and simuli_english YouTube Shorts channels from one shared, never-repeated What If topic.
 
-## Current verified status
+## Production rules
+- YouTube only. Instagram is not part of this workflow.
+- Buffer is the only publishing/scheduling integration. No YouTube Data API or OAuth upload credentials are used.
+- Both outputs are 2D animated vertical videos, normalized to 1080×1920 at 30 fps.
+- Malayalam narration uses Giggy TTS (GIGGY_API_KEY; GIGGY_VOICE_ID is optional if the provider can return a Malayalam voice list).
+- English narration uses local espeak-ng; no paid voice credits are used.
+- Each language receives its own script, voice, captions, title and description.
+- topics.csv is the shared no-repeat ledger. A topic is reserved only after both language-specific videos render successfully.
+- Videos are hosted as immutable, public GitHub Release MP4 assets before Buffer receives their direct download URLs.
+- Buffer creates custom-scheduled YouTube posts for the exact connected channel IDs in the workflow.
+- Every post is checked for an existing matching media URL before creation to reduce duplicate scheduling.
 
-- The 2026-11-13 bulk-generation run completed successfully and created seven video files.
-- That run's queue job reported seven Instagram Buffer posts as scheduled. A scheduled status is not proof that a post was ultimately published.
-- The available run log did not confirm any YouTube uploads or Instagram Story publications.
-- The Buffer batch publisher in this branch now targets both the active Instagram and YouTube channels, using the same MP4 URL for each; it checks for existing Buffer posts before creating new ones.
-- The Buffer parity audit now compares scheduled pairs separately from already-published pairs. Its authenticated live run has not yet been verified in this PR.
-- A pull-request validation workflow runs syntax/unit checks and a read-only Buffer audit when GitHub Actions executes it; no successful run is confirmed yet.
-- Do not claim cross-platform sync is working until an authenticated test verifies the same source video, metadata, and publish result on both platforms.
+## Publish-time safety
+The scheduler reads audience_activity_malayalam.csv and audience_activity_english.csv. Each file must contain all 105 day/hour entries (7 days × 15 hours, 08:00–22:00 IST), with real audience-activity scores from YouTube Studio.
 
-## Production requirements
+It intentionally fails closed if either file is empty, incomplete, invalid, or contains no positive future scores. It never invents analytics or silently falls back to fixed posting times. The daily 08:00 IST GitHub Actions run is for production and scheduling only; it is not a publish time.
 
-1. Generate new, distinct Malayalam topics. Check the content inventory before generating to avoid repeats.
-2. Use Sarvam Bulbul v3 for Malayalam narration. Do not use Gemini or ElevenLabs.
-3. Keep visuals 2D, vertical 1080x1920, 30 fps, with readable Malayalam text.
-4. Save the MP4 and its metadata/caption/SEO/hashtag data together as an artifact.
-5. Reuse each approved source MP4 for YouTube Shorts and Instagram Reels; do not independently regenerate platform copies.
-6. Companion Instagram Stories are not yet included in the batch publisher. If added later and Buffer requires notification publishing, mark the final Instagram action as manual; never label a notification as a published Story.
-7. Keep a durable publishing ledger with source video ID, platform post IDs, URLs, scheduled/published timestamps, status, and errors. Do not treat a queued or notification-sent item as published.
-8. Use relevant hashtags and platform-specific titles/descriptions. Never invent trends or analytics.
-9. Publishing is separate from generation and must be explicitly approved before it is started.
+## GitHub Actions secrets
+Required: GIGGY_API_KEY and BUFFER_API_KEY.
+Optional: GIGGY_VOICE_ID — a specific Malayalam Giggy voice; if omitted, the renderer attempts to discover a Malayalam voice.
+Buffer organization and channel IDs are pinned to the connected account identities in the workflow and validated against Buffer before scheduling. Never commit API keys.
 
-## Workflow status and limitations
+## Daily workflow
+The daily-bilingual-youtube.yml workflow runs at 08:00 IST and can also be started manually. It validates configuration and analytics, selects one unused bilingual topic, renders both 2D videos, normalizes and verifies the MP4s, hosts them as public release assets, schedules each video to its matching YouTube channel through Buffer, saves artifacts, and commits the topic ledger.
 
-- `.github/workflows/weekly-bulk-reels.yml` generates seven videos and saves them as an artifact. It does not prove publishing.
-- `.github/workflows/weekly-platform-sync.yml` compares Buffer history only; manual posts outside Buffer are invisible.
-- `src/sync_platform_posts.py` compares sent and scheduled Buffer records separately, but its cross-platform matching is still a heuristic based on media URLs and title/date similarity. It is not yet a durable source-video-ID ledger.
-- `src/publish_batch_buffer.py` queues the same public MP4 URL to Instagram Reels and YouTube through Buffer, with a duplicate check for the exact URL and a public-URL reachability check. The first authenticated live run still needs to pass before this is considered production-ready.
-- The YouTube Data API helper is not part of the publishing path; Buffer handles the connected YouTube channel.
-- YouTube API scheduled publishing requires a video to be uploaded with `privacyStatus=private` and a future `publishAt`; YouTube makes it public at that scheduled time. This is YouTube's normal scheduling mechanism, not a permanent private setting.
-- Buffer supports Instagram Reels and Stories, but some Story features (text, links, stickers, music) require notification publishing and a final action in the Instagram app. A Buffer notification is not proof the Story is live.
-- Instagram automatic publishing requires an eligible Professional account and supported post settings.
-- YouTube publishing through this project uses the connected Buffer YouTube channel; separate YouTube Data API OAuth credentials are not required for that path.
-- GitHub Actions artifacts are temporary storage, not permanent media hosting.
-- Never commit API keys, OAuth tokens, passwords, or private account data.
+If audience analytics are not populated or Buffer rejects a post, the workflow reports the failure rather than claiming publication. A Buffer scheduled status is not proof that YouTube has published the video; verify the final status in Buffer/YouTube.
 
-## Required secrets
+## Local checks
+Python 3.11+, FFmpeg, Malayalam Noto fonts, and espeak-ng are required.
 
-- `SARVAM_API_KEY` — required for Malayalam Bulbul v3 narration.
-- `BUFFER_API_KEY` — required for Buffer publishing and history checks.
-- `BUFFER_ORGANIZATION_ID` — optional only when the Buffer account has multiple organizations.
-
-## Local test
-
-Python 3.11+ and FFmpeg are required.
-
-```bash
-pip install -r requirements.txt
-python src/create_video.py
-```
+    pip install -r requirements.txt
+    python -m compileall -q src tests
+    python -m pytest -q tests

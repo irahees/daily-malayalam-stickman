@@ -8,7 +8,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from create_brief import STORIES
-import create_video_3d
+import create_video
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
@@ -156,7 +156,7 @@ def main() -> None:
         story_path = OUT / "story.json"
         story_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"Generating video {index}/{BATCH_SIZE}: {story['title']} | hook: {story['hook']}")
-        create_video_3d.main()
+        create_video.main()
 
         source = OUT / "daily_malayalam_stickman.mp4"
         if not source.is_file() or source.stat().st_size < 100_000:
@@ -167,7 +167,7 @@ def main() -> None:
             json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
-        for platform in ("instagram", "youtube"):
+        for platform in ("youtube",):
             key = (batch_date, video_name, platform)
             if key not in known_rows:
                 tracker_rows.append({
