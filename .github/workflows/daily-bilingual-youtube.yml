@@ -26,7 +26,7 @@ jobs:
       - name: Install rendering dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core fonts-noto-extra fontconfig
+          sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core fonts-noto-extra fonts-dejavu-core fontconfig
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt -r requirements-youtube.txt pytest
       - name: Render both channels and schedule from audience activity
