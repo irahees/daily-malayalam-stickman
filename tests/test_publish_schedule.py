@@ -16,7 +16,7 @@ class PublishScheduleTests(unittest.TestCase):
             for day in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]:
                 for hour in range(8, 23):
                     rows.append(f"{day},{hour},{100 if hour == 20 else 20}")
-            csv.write_text("\\n".join(rows) + "\\n", encoding="utf-8")
+            csv.write_text("\n".join(rows) + "\n", encoding="utf-8")
             now = datetime(2026, 11, 29, 10, 0, tzinfo=IST)
             selected = choose_publish_at(csv, now=now)
             self.assertIsNotNone(selected.tzinfo)
@@ -31,7 +31,7 @@ class PublishScheduleTests(unittest.TestCase):
     def test_scheduler_fails_when_activity_data_is_incomplete(self):
         with TemporaryDirectory() as tmp:
             csv = Path(tmp) / "audience_activity.csv"
-            csv.write_text("day_of_week,hour_ist,activity_score\\nMon,20,5\\n", encoding="utf-8")
+            csv.write_text("day_of_week,hour_ist,activity_score\nMon,20,5\n", encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, "incomplete"):
                 choose_publish_at(csv, now=datetime(2026, 11, 29, 10, 0, tzinfo=IST))
 
