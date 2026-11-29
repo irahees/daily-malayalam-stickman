@@ -58,3 +58,65 @@ def choose_publish_at(csv_path: str | Path, now: datetime | None = None) -> date
     cutoff = candidates[0][0] * 0.90
     best = [slot for score, slot in candidates if score >= cutoff]
     return random.SystemRandom().choice(best)
+
+
+def choose_publish_pair(
+    malayalam_csv: str | Path,
+    english_csv: str | Path,
+    now: datetime | None = None,
+) -> tuple[datetime, datetime]:
+    """Choose same-date channel slots from both real datasets, at least four hours apart."""
+    def read_scores(path: str | Path) -> dict[tuple[str, int], float]:
+        source = Path(path)
+        if not source.is_file():
+            raise RuntimeError(f"Audience activity CSV is missing: {source}")
+        scores: dict[tuple[str, int], float] = {}
+        with source.open(newline="", encoding="utf-8") as stream:
+            reader = csv.DictReader(stream)
+            if not {"day_of_week", "hour_ist", "activity_score"}.issubset(reader.fieldnames or []):
+                raise RuntimeError(f"Audience activity CSV has an invalid header: {source}")
+            for row in reader:
+                try:
+                    day = row["day_of_week"].strip().title()[:3]
+                    hour = int(row["hour_ist"])
+                    score = float(row["activity_score"])
+                except (KeyError, TypeError, ValueError) as error:
+                    raise RuntimeError(f"Audience activity CSV contains invalid data: {source}") from error
+                if day not in DAYS or hour not in HOURS or not math.isfinite(score) or score < 0:
+                    raise RuntimeError(f"Audience activity CSV contains an invalid row: {source}")
+                key = (day, hour)
+                if key in scores:
+                    raise RuntimeError(f"Audience activity CSV contains duplicate day/hour rows: {source}")
+                scores[key] = score
+        expected = {(day, hour) for day in DAYS for hour in HOURS}
+        if set(scores) != expected:
+            raise RuntimeError(f"{source} is incomplete: missing {len(expected - set(scores))} of 105 day/hour entries.")
+        if not any(scores.values()):
+            raise RuntimeError(f"{source} contains no real positive audience-activity scores.")
+        return scores
+
+    ml_scores = read_scores(malayalam_csv)
+    en_scores = read_scores(english_csv)
+    current = (now or datetime.now(IST)).astimezone(IST)
+    pairs: list[tuple[float, datetime, datetime]] = []
+    for offset in range(1, 8):
+        day = (current + timedelta(days=offset)).date()
+        day_name = day.strftime("%a")
+        for ml_hour in HOURS:
+            ml_score = ml_scores[(day_name, ml_hour)]
+            if ml_score <= 0:
+                continue
+            ml_slot = datetime(day.year, day.month, day.day, ml_hour, 0, tzinfo=IST)
+            for en_hour in HOURS:
+                en_score = en_scores[(day_name, en_hour)]
+                if en_score <= 0 or abs(ml_hour - en_hour) < 4:
+                    continue
+                en_slot = datetime(day.year, day.month, day.day, en_hour, 0, tzinfo=IST)
+                pairs.append((ml_score * en_score, ml_slot, en_slot))
+    if not pairs:
+        raise RuntimeError("No same-day pair of real audience-derived slots at least four hours apart.")
+    pairs.sort(key=lambda item: item[0], reverse=True)
+    cutoff = pairs[0][0] * 0.90
+    best = [item for item in pairs if item[0] >= cutoff]
+    _, ml_slot, en_slot = random.SystemRandom().choice(best)
+    return ml_slot, en_slot
