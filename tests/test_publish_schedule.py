@@ -34,8 +34,8 @@ class PublishScheduleTests(unittest.TestCase):
                 for hour in range(8, 23):
                     rows_ml.append(f"{day},{hour},{100 if hour == 18 else 1}")
                     rows_en.append(f"{day},{hour},{100 if hour == 12 else 1}")
-            ml.write_text("\\n".join(rows_ml) + "\\n", encoding="utf-8")
-            en.write_text("\\n".join(rows_en) + "\\n", encoding="utf-8")
+            ml.write_text("\n".join(rows_ml) + "\n", encoding="utf-8")
+            en.write_text("\n".join(rows_en) + "\n", encoding="utf-8")
             now = datetime(2026, 11, 29, 10, 0, tzinfo=IST)
             ml_slot, en_slot = choose_publish_pair(ml, en, now=now)
             self.assertEqual(ml_slot.date(), en_slot.date())
