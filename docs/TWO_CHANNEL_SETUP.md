@@ -16,7 +16,7 @@
 Configure these in repository Settings → Secrets and variables → Actions. Never commit secret values.
 
 - `GIGGY_API_KEY`
-- `GIGGY_VOICE_ID`
+- `GIGGY_VOICE_ID` (optional; if omitted, the workflow discovers the first available Malayalam voice from Giggy)
 - `YOUTUBE_ML_CLIENT_ID`
 - `YOUTUBE_ML_CLIENT_SECRET`
 - `YOUTUBE_ML_REFRESH_TOKEN`
@@ -56,7 +56,7 @@ Each file must contain exactly one score for every day/hour combination: Mon thr
 A green CI run validates Python compilation, the scheduler, and the bilingual topic bank. It does not prove a live TTS call or upload.
 
 Production must not be called complete until:
-1. GitHub Actions confirms all eight secrets are present.
+1. GitHub Actions confirms the Giggy API key and six YouTube OAuth values are present; `GIGGY_VOICE_ID` is optional because the renderer can discover a Malayalam voice.
 2. Both audience-activity CSVs contain the full 105 rows from real channel analytics.
 3. A real Giggy Malayalam synthesis succeeds.
 4. Both MP4s are rendered and inspected for correct audio, captions, aspect ratio and duration.
