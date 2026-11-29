@@ -39,8 +39,12 @@ def render_english(story):
     folder=OUT/"english_frames";shutil.rmtree(folder,ignore_errors=True);folder.mkdir(parents=True)
     font_path="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     title_font=ImageFont.truetype(font_path,30);body_font=ImageFont.truetype(font_path,28)
+    frame_number=0
     for i,line in enumerate(story["en"]["scenes"]):
-        for frame in range(FPS*4):
+        # espeak-ng speaks about 2.6 words/second at the configured rate; allocate
+        # enough screen time for each scene caption instead of clipping the narration.
+        scene_frames=max(FPS*4, int((len(line.split())/2.5+0.7)*FPS))
+        for frame in range(scene_frames):
             im=Image.new("RGB",(W,H),(173,211,230));d=ImageDraw.Draw(im)
             d.rectangle((0,900,W,H),fill=(102,150,105))
             # Simple animated 2D stick-figure explainer with a scene-specific prop.
@@ -61,7 +65,8 @@ def render_english(story):
                 else:lines.append(cur);cur=word
             if cur:lines.append(cur)
             for j,row in enumerate(lines[:4]):d.text((55,1055+j*42),row,font=body_font,fill="white")
-            im.save(folder/f"frame_{i*FPS*4+frame:06d}.jpg",quality=90)
+            im.save(folder/f"frame_{frame_number:06d}.jpg",quality=90)
+            frame_number += 1
     narration=OUT/"english_narration.wav"
     create_english_voice("\n\n".join(story["en"]["scenes"]),narration)
     video=OUT/"simuli_english.mp4"
