@@ -1,21 +1,30 @@
-name: Daily bilingual YouTube production
+name: Daily Simuli bilingual production and Buffer scheduling
 
 on:
   schedule:
-    - cron: "30 2 * * *" # 08:00 IST production run; not the publishing time
+    - cron: "30 2 * * *" # 08:00 IST: generate and schedule; not a fixed publish time
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: simuli-daily-production
   cancel-in-progress: false
 
 jobs:
-  produce-and-schedule:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+  produce-render-schedule:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      GIGGY_API_KEY: ${{ secrets.GIGGY_API_KEY }}
+      GIGGY_VOICE_ID: ${{ secrets.GIGGY_VOICE_ID }}
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      BUFFER_ORGANIZATION_ID: "6af48c0bc62da7e8a9795dbb"
+      BUFFER_ML_CHANNEL_ID: "6af48dee62b70b94b0f6cf7e"
+      BUFFER_EN_CHANNEL_ID: "6b0845ce8541f09ecbb06d8c"
+      PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,24 +32,52 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install rendering dependencies
+      - name: Install 2D render, Malayalam font and free English TTS dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core fonts-noto-extra fonts-dejavu-core fontconfig
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y ffmpeg espeak-ng fonts-noto-core fonts-noto-extra fonts-dejavu-core fontconfig libraqm-dev libharfbuzz-dev libfribidi-dev libjpeg-dev pkg-config
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt -r requirements-youtube.txt pytest
-      - name: Render both channels and schedule from audience activity
-        env:
-          GIGGY_API_KEY: ${{ secrets.GIGGY_API_KEY }}
-          GIGGY_VOICE_ID: ${{ secrets.GIGGY_VOICE_ID }}
-          YOUTUBE_ML_CLIENT_ID: ${{ secrets.YOUTUBE_ML_CLIENT_ID }}
-          YOUTUBE_ML_CLIENT_SECRET: ${{ secrets.YOUTUBE_ML_CLIENT_SECRET }}
-          YOUTUBE_ML_REFRESH_TOKEN: ${{ secrets.YOUTUBE_ML_REFRESH_TOKEN }}
-          YOUTUBE_EN_CLIENT_ID: ${{ secrets.YOUTUBE_EN_CLIENT_ID }}
-          YOUTUBE_EN_CLIENT_SECRET: ${{ secrets.YOUTUBE_EN_CLIENT_SECRET }}
-          YOUTUBE_EN_REFRESH_TOKEN: ${{ secrets.YOUTUBE_EN_REFRESH_TOKEN }}
+          python -m pip install -r requirements.txt pytest
+          fc-match -f '%{file}\n' 'Noto Sans Malayalam:lang=ml' | grep -q '/'
+          python -c "from PIL import features; assert features.check('raqm'), 'Pillow RAQM shaping support is required'"
+      - name: Verify production secrets and real audience data
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$GIGGY_API_KEY" || { echo "::error::GIGGY_API_KEY is missing."; exit 1; }
+          test -n "$BUFFER_API_KEY" || { echo "::error::BUFFER_API_KEY is missing."; exit 1; }
+          test -s audience_activity_malayalam.csv
+          test -s audience_activity_english.csv
+      - name: Render Malayalam with Giggy and English with free espeak-ng
         run: python src/two_channel_daily.py
-      - name: Upload rendered videos and metadata for inspection
+      - name: Normalize and validate both vertical 2D videos
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in output/simuli_malayalam.mp4 output/simuli_english.mp4; do
+            test -s "$f"
+            tmp="${f%.mp4}.normalized.mp4"
+            ffmpeg -hide_banner -loglevel error -y -i "$f" -map 0:v:0 -map '0:a:0' -vf "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p" -c:v libx264 -preset veryfast -crf 20 -r 30 -fps_mode cfr -c:a aac -b:a 160k -movflags +faststart "$tmp"
+            mv "$tmp" "$f"
+            probe="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,avg_frame_rate -of default=noprint_wrappers=1 "$f")"
+            grep -Fxq 'width=1080' <<<"$probe"
+            grep -Fxq 'height=1920' <<<"$probe"
+            grep -Fxq 'avg_frame_rate=30/1' <<<"$probe"
+            ffprobe -v error -select_streams a:0 -show_entries stream=codec_type -of csv=p=0 "$f" | grep -Fxq audio
+          done
+      - name: Host immutable MP4s on a public GitHub Release for Buffer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="simuli-bilingual-$GITHUB_RUN_ID"
+          gh release create "$tag" output/simuli_malayalam.mp4 output/simuli_english.mp4 --title "Simuli bilingual videos $GITHUB_RUN_ID" --notes "Generated 2D Shorts for Simuli Malayalam and simuli_english. Public MP4 assets for Buffer ingestion."
+          echo "BUFFER_VIDEO_BASE_URL=https://github.com/$GITHUB_REPOSITORY/releases/download/$tag" >> "$GITHUB_ENV"
+      - name: Schedule each language-specific video on its matching YouTube channel through Buffer
+        run: python src/buffer_publish.py
+      - name: Save rendered videos, metadata and publishing result
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -50,17 +87,21 @@ jobs:
             output/simuli_english.mp4
             output/metadata_ml.json
             output/metadata_en.json
-            output/publish_results.json
+            output/publish_manifest.json
+            output/buffer_publish_results.json
           if-no-files-found: warn
           retention-days: 14
-      - name: Persist no-repeat ledger after rendering
-        if: always()
+      - name: Persist no-repeat topic ledger after both videos render
+        if: always() && hashFiles('topics.csv') != ''
+        shell: bash
         run: |
-          if [ -f topics.csv ]; then
-            git status --short
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add topics.csv
-            git diff --cached --quiet || git commit -m "Reserve bilingual topic after successful render"
-            git push origin HEAD:${GITHUB_REF_NAME}
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add topics.csv
+          if git diff --cached --quiet; then
+            echo "No topic-ledger change."
+          else
+            git commit -m "Reserve completed bilingual topic"
+            git push origin HEAD:main
           fi
