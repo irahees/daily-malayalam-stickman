@@ -54,11 +54,39 @@ jobs:
           done
           echo "Malayalam audience rows: $(($(wc -l < audience_activity_malayalam.csv)-1))"
           echo "English audience rows: $(($(wc -l < audience_activity_english.csv)-1))"
-          if [ -n "$GIGGY_API_KEY" ]; then
-            sudo apt-get update
-            sudo apt-get install -y ffmpeg
-            python -m pip install -r requirements.txt
-            python -c 'from pathlib import Path; from src.create_video import create_voice; p=Path("/tmp/simuli-giggy-smoke.wav"); create_voice("ഇത് സിമുലി മലയാളം ശബ്ദ പരിശോധനയാണ്.", p); print(f"Giggy Malayalam TTS smoke test passed; audio bytes: {p.stat().st_size}")'
-          else
-            echo "Giggy smoke test skipped: GIGGY_API_KEY is missing."
-          fi
+
+  render-smoke:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install render tools and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core fonts-noto-extra fonts-dejavu-core fontconfig
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-youtube.txt
+      - name: Render Malayalam and English sample Shorts
+        env:
+          GIGGY_API_KEY: ${{ secrets.GIGGY_API_KEY }}
+          GIGGY_VOICE_ID: ${{ secrets.GIGGY_VOICE_ID }}
+        run: |
+          python -c 'import json; from pathlib import Path; b=json.loads(Path("data/bilingual_story_bank.json").read_text(encoding="utf-8")); Path("output").mkdir(exist_ok=True); Path("output/story.json").write_text(json.dumps({"title":b["stories"][0]["ml"]["title"],"scenes":b["stories"][0]["ml"]["scenes"]},ensure_ascii=False),encoding="utf-8")'
+          python src/create_video.py
+          PYTHONPATH=src python -c 'import json; from pathlib import Path; from two_channel_daily import render_english; b=json.loads(Path("data/bilingual_story_bank.json").read_text(encoding="utf-8")); render_english(b["stories"][0])'
+      - name: Verify both MP4 streams are 1080x1920 at 30fps with audio
+        run: |
+          python -c 'import json,subprocess; from pathlib import Path; files=["output/daily_malayalam_stickman.mp4","output/simuli_english.mp4"]; exec("for f in files:\n p=subprocess.run([\"ffprobe\",\"-v\",\"error\",\"-show_entries\",\"stream=codec_type,width,height,r_frame_rate\",\"-of\",\"json\",f],check=True,capture_output=True,text=True); s=json.loads(p.stdout)[\"streams\"]; v=next(x for x in s if x[\"codec_type\"]==\"video\"); assert (v[\"width\"],v[\"height\"],v[\"r_frame_rate\"])==(1080,1920,\"30/1\"), (f,v); assert any(x[\"codec_type\"]==\"audio\" for x in s), f; assert Path(f).stat().st_size>50000, f; print(f+\": video/audio OK\")")'
+      - name: Save rendered smoke-test videos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simuli-render-smoke-${{ github.run_id }}
+          path: |
+            output/daily_malayalam_stickman.mp4
+            output/simuli_english.mp4
+          if-no-files-found: warn
+          retention-days: 7
