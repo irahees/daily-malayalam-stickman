@@ -19,7 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feature/two-channel-youtube-publishing
           persist-credentials: true
       - uses: actions/setup-python@v5
         with:
@@ -30,7 +29,6 @@ jobs:
           sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core fonts-noto-extra fontconfig
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt -r requirements-youtube.txt pytest
-          python -m pip install pillow
       - name: Render both channels and schedule from audience activity
         env:
           GIGGY_API_KEY: ${{ secrets.GIGGY_API_KEY }}
@@ -64,5 +62,5 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add topics.csv
             git diff --cached --quiet || git commit -m "Reserve bilingual topic after successful render"
-            git push origin HEAD:refs/heads/feature/two-channel-youtube-publishing
+            git push origin HEAD:${GITHUB_REF_NAME}
           fi
