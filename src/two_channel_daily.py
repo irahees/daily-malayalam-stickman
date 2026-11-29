@@ -63,7 +63,7 @@ def render_english(story):
             for j,row in enumerate(lines[:4]):d.text((55,1055+j*42),row,font=body_font,fill="white")
             im.save(folder/f"frame_{i*FPS*4+frame:06d}.jpg",quality=90)
     narration=OUT/"english_narration.wav"
-    create_english_voice("\\n\\n".join(story["en"]["scenes"]),narration)
+    create_english_voice("\n\n".join(story["en"]["scenes"]),narration)
     video=OUT/"simuli_english.mp4"
     subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-framerate",str(FPS),"-i",str(folder/"frame_%06d.jpg"),"-i",str(narration),"-vf","scale=1080:1920:flags=lanczos,setsar=1","-c:v","libx264","-preset","medium","-crf","20","-r","30","-pix_fmt","yuv420p","-c:a","aac","-b:a","160k","-shortest","-movflags","+faststart",str(video)],check=True)
     return video
@@ -78,7 +78,7 @@ def render_malayalam(story):
 
 def metadata(story,language):
     en=language=="en";title=story["en"]["title"] if en else story["ml"]["title"]
-    description=(title+"\\n\\n"+" ".join(story[language]["scenes"])+"\\n\\n"+("#WhatIf #Science #Shorts" if en else "#WhatIf #Malayalam #Shorts"))
+    description=(title+"\n\n"+" ".join(story[language]["scenes"])+"\n\n"+("#WhatIf #Science #Shorts" if en else "#WhatIf #Malayalam #Shorts"))
     path=OUT/(f"metadata_{language}.json")
     path.write_text(json.dumps({"title":title[:100],"description":description,"tags":["What If","Science","Shorts"] if en else ["What If","Malayalam","Kerala","Shorts"],"language":"en" if en else "ml"},ensure_ascii=False,indent=2),encoding="utf-8")
     return path
@@ -90,6 +90,9 @@ def main():
     ml_video=render_malayalam(story)
     en_video=render_english(story)
     ml_meta=metadata(story,"ml");en_meta=metadata(story,"en")
+    # Reserve the topic durably after both renders succeed, before either channel upload.
+    # This prevents a partial upload failure from causing the same topic to be reused tomorrow.
+    save_ledger(rows,story,"rendered_pending_upload")
     # Publishing is enabled only when both channel-specific credentials and real audience data exist.
     configs=[
       ("ml", "YOUTUBE_ML", ROOT/"audience_activity_malayalam.csv", ml_video, ml_meta),
@@ -107,7 +110,6 @@ def main():
         result=upload_short(video,meta,slot.isoformat())
         publish_results.append({"language":lang,**result})
     (OUT/"publish_results.json").write_text(json.dumps(publish_results,indent=2),encoding="utf-8")
-    save_ledger(rows,story,"uploaded_private_scheduled")
     print(json.dumps(publish_results,indent=2))
 
 if __name__=="__main__":main()
