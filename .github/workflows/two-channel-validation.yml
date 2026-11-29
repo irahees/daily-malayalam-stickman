@@ -45,7 +45,7 @@ jobs:
           YOUTUBE_EN_CLIENT_SECRET: ${{ secrets.YOUTUBE_EN_CLIENT_SECRET }}
           YOUTUBE_EN_REFRESH_TOKEN: ${{ secrets.YOUTUBE_EN_REFRESH_TOKEN }}
         run: |
-          for name in GIGGY_API_KEY GIGGY_VOICE_ID YOUTUBE_ML_CLIENT_ID YOUTUBE_ML_CLIENT_SECRET YOUTUBE_ML_REFRESH_TOKEN YOUTUBE_EN_CLIENT_ID YOUTUBE_EN_CLIENT_SECRET YOUTUBE_EN_REFRESH_TOKEN; do
+          for name in GIGGY_API_KEY YOUTUBE_ML_CLIENT_ID YOUTUBE_ML_CLIENT_SECRET YOUTUBE_ML_REFRESH_TOKEN YOUTUBE_EN_CLIENT_ID YOUTUBE_EN_CLIENT_SECRET YOUTUBE_EN_REFRESH_TOKEN; do
             if [ -n "${!name}" ]; then
               echo "$name: configured"
             else
@@ -54,3 +54,17 @@ jobs:
           done
           echo "Malayalam audience rows: $(($(wc -l < audience_activity_malayalam.csv)-1))"
           echo "English audience rows: $(($(wc -l < audience_activity_english.csv)-1))"
+          if [ -n "$GIGGY_API_KEY" ]; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+            python -m pip install -r requirements.txt
+            python - <<'PY'
+            from pathlib import Path
+            from src.create_video import create_voice
+            target = Path("/tmp/simuli-giggy-smoke.wav")
+            create_voice("ഇത് സിമുലി മലയാളം ശബ്ദ പരിശോധനയാണ്.", target)
+            print(f"Giggy Malayalam TTS smoke test passed; audio bytes: {target.stat().st_size}")
+            PY
+          else
+            echo "Giggy smoke test skipped: GIGGY_API_KEY is missing."
+          fi
