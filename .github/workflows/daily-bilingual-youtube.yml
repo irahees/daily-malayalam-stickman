@@ -41,10 +41,11 @@ jobs:
           python -m pip install -r requirements.txt pytest
           fc-match -f '%{file}\n' 'Noto Sans Malayalam:lang=ml' | grep -q '/'
           python -c "from PIL import features; assert features.check('raqm'), 'Pillow RAQM shaping support is required'"
-      - name: Verify production secrets and real audience data
+      - name: Verify production branch, secrets and real audience data
         shell: bash
         run: |
           set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::Production workflow must run from main."; exit 1; }
           test -n "$GIGGY_API_KEY" || { echo "::error::GIGGY_API_KEY is missing."; exit 1; }
           test -n "$BUFFER_API_KEY" || { echo "::error::BUFFER_API_KEY is missing."; exit 1; }
           test -s audience_activity_malayalam.csv
@@ -92,7 +93,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Persist no-repeat topic ledger after both videos render
-        if: always() && hashFiles('topics.csv') != ''
+        if: always() && github.ref == 'refs/heads/main' && hashFiles('topics.csv') != ''
         shell: bash
         run: |
           set -euo pipefail
