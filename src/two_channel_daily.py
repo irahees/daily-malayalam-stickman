@@ -6,7 +6,6 @@ from zoneinfo import ZoneInfo
 from PIL import Image, ImageDraw, ImageFont
 from english_tts import create_english_voice
 from publish_schedule import choose_publish_at
-from youtube_publish import upload_short
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"output"
@@ -158,35 +157,43 @@ def metadata(story,language):
 
 def main():
     OUT.mkdir(exist_ok=True)
-    # Preflight both channels before consuming Giggy credits or rendering.
-    prepared=[]
-    for lang,prefix,activity in [
-        ("ml","YOUTUBE_ML",ROOT/"audience_activity_malayalam.csv"),
-        ("en","YOUTUBE_EN",ROOT/"audience_activity_english.csv"),
-    ]:
-        keys=[prefix+"_CLIENT_ID",prefix+"_CLIENT_SECRET",prefix+"_REFRESH_TOKEN"]
-        missing=[key for key in keys if not os.getenv(key)]
-        if missing:
-            raise RuntimeError(f"{prefix} OAuth configuration is incomplete; missing: {', '.join(missing)}")
-        slot=choose_publish_at(activity)
-        prepared.append((lang,prefix,slot))
-    story,rows=load_story()
-    print("Selected new shared topic:",story["topic"])
-    ml_video=render_malayalam(story)
-    en_video=render_english(story)
-    ml_meta=metadata(story,"ml");en_meta=metadata(story,"en")
-    # Reserve only after both videos have rendered successfully.
-    save_ledger(rows,story,"rendered_pending_upload")
-    assets={"ml":(ml_video,ml_meta),"en":(en_video,en_meta)}
-    publish_results=[]
-    for lang,prefix,slot in prepared:
-        video,meta=assets[lang]
-        os.environ["YOUTUBE_CLIENT_ID"]=os.environ[prefix+"_CLIENT_ID"]
-        os.environ["YOUTUBE_CLIENT_SECRET"]=os.environ[prefix+"_CLIENT_SECRET"]
-        os.environ["YOUTUBE_REFRESH_TOKEN"]=os.environ[prefix+"_REFRESH_TOKEN"]
-        result=upload_short(video,meta,slot.isoformat())
-        publish_results.append({"language":lang,**result})
-    (OUT/"publish_results.json").write_text(json.dumps(publish_results,indent=2),encoding="utf-8")
-    print(json.dumps(publish_results,indent=2))
+    required = ("GIGGY_API_KEY",)
+    missing = [name for name in required if not os.getenv(name)]
+    if missing:
+        raise RuntimeError("Missing required GitHub Actions secrets: " + ", ".join(missing))
 
-if __name__=="__main__":main()
+    # Real audience data is mandatory. The scheduler deliberately refuses
+    # empty templates and never substitutes fixed or invented posting times.
+    ml_slot = choose_publish_at(ROOT / "audience_activity_malayalam.csv")
+    en_slot = choose_publish_at(ROOT / "audience_activity_english.csv")
+    if abs((ml_slot - en_slot).total_seconds()) < 4 * 3600:
+        en_slot = choose_publish_at(ROOT / "audience_activity_english.csv", now=ml_slot)
+    if abs((ml_slot - en_slot).total_seconds()) < 4 * 3600:
+        raise RuntimeError("Could not find two audience-derived publish slots at least four hours apart.")
+
+    story, rows = load_story()
+    print("Selected new shared topic:", story["topic"])
+    ml_video = render_malayalam(story)
+    en_video = render_english(story)
+    ml_meta = metadata(story, "ml")
+    en_meta = metadata(story, "en")
+
+    # Reserve the topic only after both channel-specific 2D videos render.
+    save_ledger(rows, story, "rendered_pending_buffer")
+    manifest = {
+        "topic_id": story["topic_id"],
+        "topic": story["topic"],
+        "created_at_ist": datetime.now(IST).isoformat(timespec="seconds"),
+        "channels": {
+            "ml": {"video": ml_video.name, "metadata": ml_meta.name, "publish_at": ml_slot.isoformat(timespec="seconds")},
+            "en": {"video": en_video.name, "metadata": en_meta.name, "publish_at": en_slot.isoformat(timespec="seconds")},
+        },
+    }
+    (OUT / "publish_manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print("Both 2D videos rendered. Buffer scheduling manifest created; no YouTube Data API is used.")
+
+
+if __name__=="__main__":
+    main()
