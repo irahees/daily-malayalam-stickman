@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
 BATCH = OUT / "batch"
 TRACKER = ROOT / "tracking" / "07_tracker.csv"
+TOPICS_FILE = ROOT / "topics.csv"
 BATCH_SIZE = 6
 IST = ZoneInfo("Asia/Kolkata")
 TRACKER_COLUMNS = [
@@ -22,6 +23,7 @@ TRACKER_COLUMNS = [
     "views", "watch_time_seconds", "average_watch_time_seconds", "reach",
     "shares", "sends", "saves", "follows", "notes",
 ]
+TOPIC_COLUMNS = ["topic", "title", "batch_date_ist", "video"]
 
 
 def hashtags_for(story: dict) -> list[str]:
@@ -87,63 +89,105 @@ def write_tracker(rows: list[dict]) -> None:
         writer.writeheader()
         writer.writerows(rows)
 
-def select_stories(batch_day: date, tracker_rows: list[dict]) -> list[dict]:
-    """Select six stories without repeating any title from the previous six days."""
-    recent_titles: set[str] = set()
-    recent_start_ordinal = batch_day.toordinal() - 6
-    for row in tracker_rows:
-        title = str(row.get("title", "")).strip()
-        recorded_date = str(row.get("batch_date_ist", "")).strip()
-        if not title or not recorded_date:
-            continue
-        try:
-            recorded_day = date.fromisoformat(recorded_date)
-        except ValueError:
-            continue
-        if recent_start_ordinal <= recorded_day.toordinal() < batch_day.toordinal():
-            recent_titles.add(title)
+
+def normalize_topic(value: object) -> str:
+    return " ".join(str(value or "").split()).casefold()
+
+
+def read_topics() -> list[dict]:
+    if not TOPICS_FILE.exists():
+        return []
+    with TOPICS_FILE.open("r", newline="", encoding="utf-8") as file:
+        reader = csv.DictReader(file)
+        if reader.fieldnames != TOPIC_COLUMNS:
+            raise RuntimeError("topics.csv has an unexpected schema; refusing to overwrite topic history.")
+        return list(reader)
+
+
+def write_topics(rows: list[dict]) -> None:
+    temporary = TOPICS_FILE.with_suffix(".csv.tmp")
+    with temporary.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=TOPIC_COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+    temporary.replace(TOPICS_FILE)
+
+
+def select_stories(
+    batch_day: date,
+    tracker_rows: list[dict],
+    topic_rows: list[dict] | None = None,
+) -> list[dict]:
+    """Select six stories while excluding every topic/title ever recorded."""
+    used_topics = {
+        normalize_topic(row.get("topic"))
+        for row in (topic_rows or [])
+        if normalize_topic(row.get("topic"))
+    }
+    used_titles = {
+        normalize_topic(row.get("title"))
+        for row in (topic_rows or [])
+        if normalize_topic(row.get("title"))
+    }
+    # Import existing tracker history so the first topics.csv migration cannot
+    # accidentally re-use an old generated or published title.
+    used_titles.update(
+        normalize_topic(row.get("title"))
+        for row in tracker_rows
+        if normalize_topic(row.get("title"))
+    )
+
+    if len(STORIES) < BATCH_SIZE:
+        raise RuntimeError(f"The story bank has only {len(STORIES)} entries; {BATCH_SIZE} are required.")
 
     start = (batch_day.toordinal() * BATCH_SIZE) % len(STORIES)
     selected: list[dict] = []
+    selected_topics: set[str] = set()
     selected_titles: set[str] = set()
     for offset in range(len(STORIES)):
         story = STORIES[(start + offset) % len(STORIES)]
-        title = str(story.get("title", "")).strip()
-        if not title or title in recent_titles or title in selected_titles:
+        topic = normalize_topic(story.get("topic"))
+        title = normalize_topic(story.get("title"))
+        if not topic or not title or topic in used_topics or title in used_titles:
+            continue
+        if topic in selected_topics or title in selected_titles:
             continue
         selected.append(story)
+        selected_topics.add(topic)
         selected_titles.add(title)
         if len(selected) == BATCH_SIZE:
             return selected
 
     raise RuntimeError(
-        f"Only {len(selected)} unused stories remain after the six-day duplicate check; "
-        "refusing to generate repeated videos."
+        f"Only {len(selected)} never-used stories remain in the current bank; "
+        f"{BATCH_SIZE} are required. Add new, fact-checked topics to src/create_brief.py. "
+        "No repeat batch was generated."
     )
 
 
 def main() -> None:
-    if len(STORIES) < BATCH_SIZE or len(STORIES) % BATCH_SIZE != 0:
-        raise RuntimeError(
-            f"The story bank must contain a multiple of {BATCH_SIZE} scripts "
-            "so consecutive daily batches do not overlap."
-        )
-    if len({str(story.get("title", "")).strip() for story in STORIES}) != len(STORIES):
-        raise RuntimeError("The story bank contains duplicate titles; refusing to generate a repetitive batch.")
+    if len(STORIES) < BATCH_SIZE:
+        raise RuntimeError(f"The story bank must contain at least {BATCH_SIZE} scripts.")
+    normalized_topics = [normalize_topic(story.get("topic")) for story in STORIES]
+    normalized_titles = [normalize_topic(story.get("title")) for story in STORIES]
+    if len(set(normalized_topics)) != len(STORIES) or len(set(normalized_titles)) != len(STORIES):
+        raise RuntimeError("The story bank contains duplicate topics or titles; refusing to generate a repetitive batch.")
     now_ist = datetime.now(IST)
     batch_day = now_ist.date()
     batch_date = batch_day.isoformat()
 
     tracker_rows = read_tracker()
+    topic_rows = read_topics()
     if any(row.get("batch_date_ist") == batch_date for row in tracker_rows):
         raise RuntimeError(
             f"A batch for {batch_date} IST is already recorded; reuse its existing artifact "
             "instead of regenerating the same day's videos."
         )
 
-    selected_stories = select_stories(batch_day, tracker_rows)
+    selected_stories = select_stories(batch_day, tracker_rows, topic_rows)
 
     BATCH.mkdir(parents=True, exist_ok=True)
+    new_topic_rows: list[dict] = []
     for old in BATCH.iterdir():
         shutil.rmtree(old) if old.is_dir() else old.unlink()
     known_rows = {
@@ -166,6 +210,13 @@ def main() -> None:
         (BATCH / f"{index:02d}.json").write_text(
             json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8"
         )
+
+        new_topic_rows.append({
+            "topic": str(story["topic"]).strip(),
+            "title": metadata["title"],
+            "batch_date_ist": batch_date,
+            "video": video_name,
+        })
 
         for platform in ("youtube",):
             key = (batch_date, video_name, platform)
@@ -195,10 +246,11 @@ def main() -> None:
         raise RuntimeError("The six-video batch is incomplete.")
 
     write_tracker(tracker_rows)
+    write_topics(topic_rows + new_topic_rows)
     shutil.copy2(TRACKER, BATCH / "07_tracker.csv")
     if len(list(BATCH.glob("*.json"))) != BATCH_SIZE:
         raise RuntimeError("The six metadata files are incomplete.")
-    print("Six distinct Malayalam videos, captions, SEO keywords, hashtags and append-only tracker saved. Nothing has been published.")
+    print("Six never-used Malayalam topics, videos, metadata and append-only topics.csv/tracker saved. Nothing has been published.")
 
 
 if __name__ == "__main__":
