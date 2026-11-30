@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import hashlib
 import shutil
 import subprocess
 import time
@@ -459,10 +460,14 @@ def draw_scene_frame(index: int, line: str, title: str, frame: int, scene_frames
         glow = int(125 + 90 * (0.5 + 0.5 * math.sin(phase + particle)))
         draw.ellipse((px-radius, py-radius, px+radius, py+radius), fill=(glow, min(245, glow+22), 170))
 
+    # Render the presenter on a separate transparent layer so it can be positioned
+    # above the platform subtitle safe area without clipping the character.
+    actor_layer = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    actor_draw = ImageDraw.Draw(actor_layer)
     # Polished 2D cartoon host: rounded silhouette, layered hair, expressive face,
     # outlined clothes, hands and shoes. Subtle motion keeps the character alive.
     shadow_width = int(76 + 12 * action_pulse)
-    draw.ellipse((x-shadow_width, 1110, x+shadow_width, 1152), fill=(30, 42, 48))
+    actor_draw.ellipse((x-shadow_width, 1110, x+shadow_width, 1152), fill=(30, 42, 48))
     # Six distinct 2D character designs. Each scene has a stable identity,
     # while the same character stays consistent across all frames in that scene.
     character_styles = [
@@ -481,22 +486,22 @@ def draw_scene_frame(index: int, line: str, title: str, frame: int, scene_frames
 
     # Legs and rounded shoes.
     leg_swing = int(24 * math.sin(phase * 1.65))
-    draw.line((x-20, 900, x-38+leg_swing, 1082), fill=outline, width=34)
-    draw.line((x+20, 900, x+40-leg_swing, 1082), fill=outline, width=34)
-    draw.line((x-20, 900, x-38+leg_swing, 1080), fill=trousers, width=25)
-    draw.line((x+20, 900, x+40-leg_swing, 1080), fill=trousers, width=25)
-    draw.rounded_rectangle((x-77+leg_swing, 1068, x-20+leg_swing, 1100), radius=14, fill=outline)
-    draw.rounded_rectangle((x+18-leg_swing, 1068, x+78-leg_swing, 1100), radius=14, fill=outline)
-    draw.rounded_rectangle((x-72+leg_swing, 1065, x-25+leg_swing, 1091), radius=11, fill=(239, 231, 215))
-    draw.rounded_rectangle((x+23-leg_swing, 1065, x+73-leg_swing, 1091), radius=11, fill=(239, 231, 215))
+    actor_draw.line((x-20, 900, x-38+leg_swing, 1082), fill=outline, width=34)
+    actor_draw.line((x+20, 900, x+40-leg_swing, 1082), fill=outline, width=34)
+    actor_draw.line((x-20, 900, x-38+leg_swing, 1080), fill=trousers, width=25)
+    actor_draw.line((x+20, 900, x+40-leg_swing, 1080), fill=trousers, width=25)
+    actor_draw.rounded_rectangle((x-77+leg_swing, 1068, x-20+leg_swing, 1100), radius=14, fill=outline)
+    actor_draw.rounded_rectangle((x+18-leg_swing, 1068, x+78-leg_swing, 1100), radius=14, fill=outline)
+    actor_draw.rounded_rectangle((x-72+leg_swing, 1065, x-25+leg_swing, 1091), radius=11, fill=(239, 231, 215))
+    actor_draw.rounded_rectangle((x+23-leg_swing, 1065, x+73-leg_swing, 1091), radius=11, fill=(239, 231, 215))
 
     # Neck and shirt torso.
-    draw.rounded_rectangle((x-24, 730+bob, x+24, 805+bob), radius=13, fill=outline)
-    draw.rounded_rectangle((x-18, 735+bob, x+18, 800+bob), radius=10, fill=skin)
-    draw.rounded_rectangle((x-83+body_lean, 780+bob, x+83+body_lean, 950+bob), radius=42, fill=outline)
-    draw.rounded_rectangle((x-73+body_lean, 790+bob, x+73+body_lean, 940+bob), radius=35, fill=shirt)
-    draw.arc((x-48+body_lean, 788+bob, x+48+body_lean, 852+bob), 5, 175, fill=shirt_light, width=7)
-    draw.line((x-48+body_lean, 850+bob, x-60+body_lean, 915+bob), fill=shirt_light, width=4)
+    actor_draw.rounded_rectangle((x-24, 730+bob, x+24, 805+bob), radius=13, fill=outline)
+    actor_draw.rounded_rectangle((x-18, 735+bob, x+18, 800+bob), radius=10, fill=skin)
+    actor_draw.rounded_rectangle((x-83+body_lean, 780+bob, x+83+body_lean, 950+bob), radius=42, fill=outline)
+    actor_draw.rounded_rectangle((x-73+body_lean, 790+bob, x+73+body_lean, 940+bob), radius=35, fill=shirt)
+    actor_draw.arc((x-48+body_lean, 788+bob, x+48+body_lean, 852+bob), 5, 175, fill=shirt_light, width=7)
+    actor_draw.line((x-48+body_lean, 850+bob, x-60+body_lean, 915+bob), fill=shirt_light, width=4)
 
     # Arms with rounded sleeves and hands; gestures vary by scene.
     arm_wave = int(28 * math.sin(phase * 1.8))
@@ -512,88 +517,90 @@ def draw_scene_frame(index: int, line: str, title: str, frame: int, scene_frames
     for side, hand in ((-1, left_hand), (1, right_hand)):
         shoulder = (x+side*61+body_lean, 815+bob)
         elbow = (int((shoulder[0]+hand[0])/2), int((shoulder[1]+hand[1])/2))
-        draw.line((shoulder, elbow), fill=outline, width=35)
-        draw.line((shoulder, elbow), fill=shirt, width=25)
-        draw.line((elbow, hand), fill=outline, width=27)
-        draw.line((elbow, hand), fill=skin, width=18)
+        actor_draw.line((shoulder, elbow), fill=outline, width=35)
+        actor_draw.line((shoulder, elbow), fill=shirt, width=25)
+        actor_draw.line((elbow, hand), fill=outline, width=27)
+        actor_draw.line((elbow, hand), fill=skin, width=18)
         hx, hy = hand
-        draw.ellipse((hx-15, hy-15, hx+15, hy+15), fill=outline)
-        draw.ellipse((hx-11, hy-11, hx+11, hy+11), fill=skin_light)
+        actor_draw.ellipse((hx-15, hy-15, hx+15, hy+15), fill=outline)
+        actor_draw.ellipse((hx-11, hy-11, hx+11, hy+11), fill=skin_light)
 
     # Ears, face and hair silhouette.
     face_y = 665 + bob
     face_variant = style["face"]
     face_left = x - (57 if face_variant == 1 else 53)
     face_right = x + (57 if face_variant == 1 else 53)
-    draw.ellipse((x-66, face_y-8, x-34, face_y+42), fill=outline)
-    draw.ellipse((x+34, face_y-8, x+66, face_y+42), fill=outline)
+    actor_draw.ellipse((x-66, face_y-8, x-34, face_y+42), fill=outline)
+    actor_draw.ellipse((x+34, face_y-8, x+66, face_y+42), fill=outline)
     if face_variant == 0:
-        draw.rounded_rectangle((face_left, face_y-12, face_right, face_y+105), radius=39, fill=outline)
-        draw.rounded_rectangle((face_left+7, face_y-6, face_right-7, face_y+98), radius=34, fill=skin_light)
+        actor_draw.rounded_rectangle((face_left, face_y-12, face_right, face_y+105), radius=39, fill=outline)
+        actor_draw.rounded_rectangle((face_left+7, face_y-6, face_right-7, face_y+98), radius=34, fill=skin_light)
     elif face_variant == 1:
-        draw.ellipse((face_left, face_y-12, face_right, face_y+112), fill=outline)
-        draw.ellipse((face_left+7, face_y-6, face_right-7, face_y+105), fill=skin_light)
+        actor_draw.ellipse((face_left, face_y-12, face_right, face_y+112), fill=outline)
+        actor_draw.ellipse((face_left+7, face_y-6, face_right-7, face_y+105), fill=skin_light)
     else:
-        draw.ellipse((face_left-3, face_y-12, face_right+3, face_y+108), fill=outline)
-        draw.ellipse((face_left+5, face_y-6, face_right-5, face_y+101), fill=skin_light)
+        actor_draw.ellipse((face_left-3, face_y-12, face_right+3, face_y+108), fill=outline)
+        actor_draw.ellipse((face_left+5, face_y-6, face_right-5, face_y+101), fill=skin_light)
 
     # Scene-specific hairstyles: short fringe, curls, side-part, long hair, bun and afro.
     hair_style = style["hair_style"]
     if hair_style == 0:
-        draw.pieslice((x-60, face_y-42, x+60, face_y+70), 180, 360, fill=hair_colour)
-        draw.polygon([(x-57,face_y+8),(x-44,face_y-16),(x-28,face_y+3),(x-10,face_y-19),
+        actor_draw.pieslice((x-60, face_y-42, x+60, face_y+70), 180, 360, fill=hair_colour)
+        actor_draw.polygon([(x-57,face_y+8),(x-44,face_y-16),(x-28,face_y+3),(x-10,face_y-19),
                       (x+8,face_y+1),(x+27,face_y-14),(x+48,face_y+8),(x+52,face_y+24),
                       (x-53,face_y+24)], fill=hair_colour)
     elif hair_style == 1:
         for hx,hy,rad in ((-43,-10,24),(-18,-25,25),(12,-23,25),(39,-8,25),(-52,12,18),(51,12,18)):
-            draw.ellipse((x+hx-rad,face_y+hy-rad,x+hx+rad,face_y+hy+rad),fill=hair_colour)
-        draw.rectangle((x-52,face_y+2,x+52,face_y+24),fill=hair_colour)
+            actor_draw.ellipse((x+hx-rad,face_y+hy-rad,x+hx+rad,face_y+hy+rad),fill=hair_colour)
+        actor_draw.rectangle((x-52,face_y+2,x+52,face_y+24),fill=hair_colour)
     elif hair_style == 2:
-        draw.pieslice((x-59,face_y-42,x+59,face_y+65),180,360,fill=hair_colour)
-        draw.polygon([(x-58,face_y+8),(x-38,face_y-22),(x-4,face_y-29),
+        actor_draw.pieslice((x-59,face_y-42,x+59,face_y+65),180,360,fill=hair_colour)
+        actor_draw.polygon([(x-58,face_y+8),(x-38,face_y-22),(x-4,face_y-29),
                       (x+34,face_y-16),(x+55,face_y+8),(x+48,face_y+23),(x-52,face_y+23)],fill=hair_colour)
-        draw.arc((x-8,face_y-42,x+58,face_y+25),190,300,fill=(125,83,53),width=5)
+        actor_draw.arc((x-8,face_y-42,x+58,face_y+25),190,300,fill=(125,83,53),width=5)
     elif hair_style == 3:
-        draw.pieslice((x-63,face_y-45,x+63,face_y+72),180,360,fill=hair_colour)
-        draw.rounded_rectangle((x-62,face_y+4,x-38,face_y+125),radius=12,fill=hair_colour)
-        draw.rounded_rectangle((x+38,face_y+4,x+62,face_y+125),radius=12,fill=hair_colour)
-        draw.polygon([(x-60,face_y+10),(x-38,face_y-24),(x,face_y-34),(x+43,face_y-15),
+        actor_draw.pieslice((x-63,face_y-45,x+63,face_y+72),180,360,fill=hair_colour)
+        actor_draw.rounded_rectangle((x-62,face_y+4,x-38,face_y+125),radius=12,fill=hair_colour)
+        actor_draw.rounded_rectangle((x+38,face_y+4,x+62,face_y+125),radius=12,fill=hair_colour)
+        actor_draw.polygon([(x-60,face_y+10),(x-38,face_y-24),(x,face_y-34),(x+43,face_y-15),
                       (x+60,face_y+15),(x+48,face_y+28),(x-52,face_y+28)],fill=hair_colour)
     elif hair_style == 4:
-        draw.pieslice((x-58,face_y-39,x+58,face_y+68),180,360,fill=hair_colour)
-        draw.ellipse((x+22,face_y-52,x+68,face_y-6),fill=hair_colour)
-        draw.polygon([(x-56,face_y+12),(x-35,face_y-17),(x-10,face_y-23),
+        actor_draw.pieslice((x-58,face_y-39,x+58,face_y+68),180,360,fill=hair_colour)
+        actor_draw.ellipse((x+22,face_y-52,x+68,face_y-6),fill=hair_colour)
+        actor_draw.polygon([(x-56,face_y+12),(x-35,face_y-17),(x-10,face_y-23),
                       (x+19,face_y-13),(x+50,face_y+11),(x+49,face_y+25),(x-52,face_y+25)],fill=hair_colour)
     else:
         for hx,hy,rad in ((-42,-14,25),(-20,-34,26),(8,-37,28),(36,-24,25),(52,-1,22),(-53,8,21)):
-            draw.ellipse((x+hx-rad,face_y+hy-rad,x+hx+rad,face_y+hy+rad),fill=hair_colour)
-        draw.rectangle((x-48,face_y-4,x+48,face_y+24),fill=hair_colour)
+            actor_draw.ellipse((x+hx-rad,face_y+hy-rad,x+hx+rad,face_y+hy+rad),fill=hair_colour)
+        actor_draw.rectangle((x-48,face_y-4,x+48,face_y+24),fill=hair_colour)
     # Large animated eyes and eyebrows.
     eye_y = face_y+40
     blink = 0.18 if (int(phase*3) % 19 == 0) else 1.0
     for eye_x in (x-23, x+23):
-        draw.ellipse((eye_x-14, eye_y-15*blink, eye_x+14, eye_y+15*blink), fill=(255,255,255), outline=outline, width=4)
+        actor_draw.ellipse((eye_x-14, eye_y-15*blink, eye_x+14, eye_y+15*blink), fill=(255,255,255), outline=outline, width=4)
         if blink > 0.5:
             pupil_x = eye_x + int(3*math.sin(phase))
-            draw.ellipse((pupil_x-6, eye_y-8, pupil_x+6, eye_y+8), fill=(42, 48, 60))
-            draw.ellipse((pupil_x-2, eye_y-6, pupil_x+1, eye_y-2), fill=(255,255,255))
-        draw.arc((eye_x-17, eye_y-31, eye_x+17, eye_y-12), 195, 345, fill=outline, width=5)
+            actor_draw.ellipse((pupil_x-6, eye_y-8, pupil_x+6, eye_y+8), fill=(42, 48, 60))
+            actor_draw.ellipse((pupil_x-2, eye_y-6, pupil_x+1, eye_y-2), fill=(255,255,255))
+        actor_draw.arc((eye_x-17, eye_y-31, eye_x+17, eye_y-12), 195, 345, fill=outline, width=5)
     # Nose and talking mouth; mouth opens rhythmically for a lively narrator.
-    draw.ellipse((x-4, face_y+62, x+4, face_y+70), fill=(190, 116, 87))
+    actor_draw.ellipse((x-4, face_y+62, x+4, face_y+70), fill=(190, 116, 87))
     mouth_open = int(5 + 5 * (0.5 + 0.5 * math.sin(phase*5)))
     if index in (0, 5):
-        draw.ellipse((x-11, face_y+78, x+11, face_y+78+mouth_open*2), fill=(112, 48, 55), outline=outline, width=3)
+        actor_draw.ellipse((x-11, face_y+78, x+11, face_y+78+mouth_open*2), fill=(112, 48, 55), outline=outline, width=3)
     else:
-        draw.arc((x-14, face_y+72, x+14, face_y+94), 5, 175, fill=(112, 48, 55), width=4)
-    draw.ellipse((x-37, face_y+67, x-25, face_y+73), fill=(231, 139, 127))
-    draw.ellipse((x+25, face_y+67, x+37, face_y+73), fill=(231, 139, 127))
+        actor_draw.arc((x-14, face_y+72, x+14, face_y+94), 5, 175, fill=(112, 48, 55), width=4)
+    actor_draw.ellipse((x-37, face_y+67, x-25, face_y+73), fill=(231, 139, 127))
+    actor_draw.ellipse((x+25, face_y+67, x+37, face_y+73), fill=(231, 139, 127))
 
     # Brief action accents make important beats read clearly even on a phone screen.
     if index in (0, 3, 5) and action_pulse > 0.82:
-        draw.arc((x-78, head_y-84, x+78, head_y+72), 205, 330, fill=(255, 219, 132), width=4)
+        actor_draw.arc((x-78, head_y-84, x+78, head_y+72), 205, 330, fill=(255, 219, 132), width=4)
     # Small story cue prop to make actions more readable.
     if index in (1, 4):
-        draw.rounded_rectangle((x+65, head_y+115, x+112, head_y+178), radius=8, fill=(239, 187, 77), outline=ink, width=3)
+        actor_draw.rounded_rectangle((x+65, head_y+115, x+112, head_y+178), radius=8, fill=(239, 187, 77), outline=ink, width=3)
+
+    sky.paste(actor_layer, (0, -220), actor_layer)
 
     # Cinematic scene marker, title and high-contrast Malayalam subtitles.
     title_font = get_font(30, bold=True)
@@ -604,10 +611,10 @@ def draw_scene_frame(index: int, line: str, title: str, frame: int, scene_frames
     draw_text(draw, (535, 151), scene_label, font=get_font(18, True), fill=(255, 213, 125))
     accent_colors = [(255, 202, 82), (102, 220, 231), (255, 132, 119), (160, 232, 164), (255, 202, 82), (190, 166, 255)]
     accent = accent_colors[index % len(accent_colors)]
-    draw.rounded_rectangle((24, 1038, 696, 1238), radius=25, fill=(15, 24, 37), outline=accent, width=4)
-    draw.rounded_rectangle((52, 1058, 112, 1067), radius=4, fill=accent)
+    draw.rounded_rectangle((24, 980, 696, 1180), radius=25, fill=(15, 24, 37), outline=accent, width=4)
+    draw.rounded_rectangle((52, 1000, 112, 1009), radius=4, fill=accent)
     rows = wrap_text(draw, line, body_font, 575)
-    y = 1087
+    y = 1028
     for row in rows[:3]:
         draw_text(draw, (58, y), row, font=body_font, fill=(255, 255, 255), stroke_width=2, stroke_fill=(10, 15, 23))
         y += 44
@@ -615,60 +622,81 @@ def draw_scene_frame(index: int, line: str, title: str, frame: int, scene_frames
     FRAMES.mkdir(parents=True, exist_ok=True)
     sky.save(FRAMES / f"frame_{output_frame:06d}.jpg", quality=92, subsampling=0, optimize=True)
 
-def create_voice_sarvam(text: str, destination: Path) -> None:
-    """Generate Malayalam narration using Sarvam Bulbul v3."""
-    api_key = os.getenv("SARVAM_API_KEY")
+def create_voice(text: str, destination: Path) -> None:
+    """Generate Malayalam narration with Giggy's REST Batch TTS API."""
+    if not text.strip():
+        raise RuntimeError("Narration text is empty.")
+    api_key = os.environ.get("GIGGY_API_KEY", "").strip()
     if not api_key:
-        raise RuntimeError("SARVAM_API_KEY is missing from GitHub Actions repository secrets.")
-    if len(text) > 2500:
-        raise RuntimeError("Sarvam Bulbul v3 accepts at most 2500 characters per REST request.")
+        raise RuntimeError("GIGGY_API_KEY is missing. Add it to GitHub Actions repository secrets.")
 
-    payload = {
+    # Prefer an explicitly configured voice; otherwise discover a public Malayalam voice.
+    voice_id = os.environ.get("GIGGY_VOICE_ID", "").strip()
+    if not voice_id:
+        voices_request = urllib.request.Request(
+            "https://api.giggy.ai/v1/voices?language=Malayalam&limit=20",
+            headers={"xi-api-key": api_key, "Accept": "application/json"},
+            method="GET",
+        )
+        try:
+            with urllib.request.urlopen(voices_request, timeout=45) as response:
+                voices_payload = json.loads(response.read().decode("utf-8"))
+        except Exception as error:
+            raise RuntimeError("Giggy could not return its Malayalam voice list: " + type(error).__name__) from error
+        voices = voices_payload.get("voices", []) if isinstance(voices_payload, dict) else []
+        if not voices:
+            raise RuntimeError("Giggy returned no public Malayalam voices. Set GIGGY_VOICE_ID to a valid Malayalam voice UUID.")
+        selected = voices[0]
+        voice_id = str(selected.get("voice_id", "")).strip()
+        if not voice_id:
+            raise RuntimeError("Giggy's first Malayalam voice did not include voice_id.")
+        voice_name = str(selected.get("name") or selected.get("display_name") or "Malayalam voice")
+    else:
+        voice_name = "configured Malayalam voice"
+
+    request_body = {
         "text": text,
-        "model": "bulbul:v3",
-        "language_code": "ml-IN",
-        "speaker": os.getenv("SARVAM_TTS_SPEAKER", "shubh"),
-        "output_audio_codec": "wav",
-        "speech_sample_rate": 24000,
-        "pace": 1.0,
-        "temperature": 0.6
+        "voice_id": voice_id,
+        "model_id": "giggyspeech",
+        "mode": "batch",
+        "output_format": "mp3_24000_160",
+        "voice_settings": {"speed": 1},
     }
     request = urllib.request.Request(
-        "https://api.sarvam.ai/text-to-speech",
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        "https://api.giggy.ai/v1/text-to-speech",
+        data=json.dumps(request_body, ensure_ascii=False).encode("utf-8"),
         headers={
+            "xi-api-key": api_key,
             "Content-Type": "application/json",
-            "Accept": "application/json",
-            "api-subscription-key": api_key
+            "Accept": "audio/mpeg",
+            "Idempotency-Key": "simuli-" + hashlib.sha256((voice_id + "\0" + text).encode("utf-8")).hexdigest(),
         },
-        method="POST"
+        method="POST",
     )
+    mp3 = destination.with_suffix(".mp3")
     try:
-        with urllib.request.urlopen(request, timeout=240) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        # Never log response bodies or credentials.
-        raise RuntimeError(f"Sarvam TTS HTTP {error.code}.") from error
-    except (urllib.error.URLError, TimeoutError) as error:
-        raise RuntimeError(f"Sarvam TTS connection failed: {error}") from error
+        with urllib.request.urlopen(request, timeout=300) as response:
+            audio_bytes = response.read()
+        if len(audio_bytes) < 1024:
+            raise RuntimeError("Giggy returned an empty or unexpectedly small MP3.")
+        mp3.write_bytes(audio_bytes)
+        subprocess.run([
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(mp3),
+            "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", str(destination)
+        ], check=True, timeout=120)
+    except Exception as error:
+        mp3.unlink(missing_ok=True)
+        if isinstance(error, urllib.error.HTTPError):
+            detail = error.read().decode("utf-8", errors="replace")[:500]
+            raise RuntimeError(f"Giggy TTS request failed with HTTP {error.code}: {detail}") from error
+        raise RuntimeError("Giggy Malayalam TTS failed: " + type(error).__name__) from error
+    finally:
+        mp3.unlink(missing_ok=True)
 
-    audios = result.get("audios") or []
-    if not audios or not audios[0]:
-        raise RuntimeError("Sarvam TTS response did not contain audio.")
-    import base64
-    try:
-        audio_bytes = base64.b64decode(audios[0], validate=True)
-    except (ValueError, TypeError) as error:
-        raise RuntimeError("Sarvam TTS returned invalid base64 audio.") from error
-    if len(audio_bytes) < 1024 or audio_bytes[:4] != b"RIFF" or audio_bytes[8:12] != b"WAVE":
-        raise RuntimeError("Sarvam TTS did not return a valid WAV audio file.")
-    destination.write_bytes(audio_bytes)
-    print(f"Sarvam TTS audio saved. Model=bulbul:v3, language=ml-IN, bytes={destination.stat().st_size}")
+    if not destination.is_file() or destination.stat().st_size < 1024:
+        raise RuntimeError("Giggy MP3 to WAV conversion failed.")
+    print("Giggy Batch Malayalam voice selected: " + voice_name)
 
-
-def create_voice(text: str, destination: Path) -> None:
-    """Use the configured Sarvam Bulbul v3 Malayalam voice provider only."""
-    create_voice_sarvam(text, destination)
 
 def probe_duration(audio: Path) -> float:
     result = subprocess.run(
@@ -688,7 +716,7 @@ def main():
 
     global TITLE, LINES
     TITLE, LINES = generate_story()
-    # One Sarvam TTS call for the complete six-scene narration. Paragraph breaks
+    # One Giggy Batch TTS call for the complete six-scene narration. Paragraph breaks
     # encourage a natural pause between scenes while keeping the daily request count low.
     narration_text = "\n\n".join(LINES)
     audio = OUT / "narration.wav"
@@ -724,7 +752,4 @@ def main():
 
 
 if __name__ == "__main__":
-    # The public entry point is now 3D-only. Keep the legacy 2D helpers for
-    # shared Malayalam text shaping, but never generate a new 2D video.
-    import create_video_3d
-    create_video_3d.main()
+    main()
