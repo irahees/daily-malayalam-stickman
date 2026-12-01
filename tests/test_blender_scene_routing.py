@@ -21,7 +21,7 @@ def load_category_function():
 class BlenderSceneRoutingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.category_for = load_category_function()
+        cls.category_for = staticmethod(load_category_function())
         cls.renderer_source = RENDERER.read_text(encoding="utf-8")
 
     def test_current_story_topics_route_to_specific_sets(self):
