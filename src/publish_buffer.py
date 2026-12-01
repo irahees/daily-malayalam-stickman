@@ -67,6 +67,7 @@ def main() -> None:
         raise RuntimeError("No Buffer organization is connected.")
 
     matches = []
+    matched_organization_id = None
     for organization in organizations:
         data = graphql(api_key, """
           query GetChannels($organizationId: OrganizationId!) {
@@ -79,6 +80,7 @@ def main() -> None:
             name = str(channel.get("displayName") or channel.get("name") or "").strip()
             if name.casefold() == expected_channel.casefold() and str(channel.get("service", "")).lower() == "youtube":
                 matches.append(channel)
+                matched_organization_id = organization["id"]
 
     if len(matches) != 1:
         raise RuntimeError(
@@ -95,13 +97,7 @@ def main() -> None:
         }
       }
     """, {"first": 100, "input": {
-        "organizationId": next(o["id"] for o in organizations if any(
-            c.get("id") == channel["id"] for c in graphql(api_key, """
-              query GetChannels($organizationId: OrganizationId!) {
-                channels(input: { organizationId: $organizationId }) { id }
-              }
-            """, {"organizationId": o["id"]}).get("channels", [])
-        )),
+        "organizationId": matched_organization_id,
         "filter": {"channelIds": [channel["id"]]},
     }})
     for edge in (existing.get("posts") or {}).get("edges") or []:
