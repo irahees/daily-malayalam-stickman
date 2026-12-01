@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
-      SARVAM_TTS_SPEAKER: shubh
+      GIGGY_API_KEY: ${{ secrets.GIGGY_API_KEY }}
+      GIGGY_VOICE_ID: ${{ secrets.GIGGY_VOICE_ID }}
       PYTHONUNBUFFERED: "1"
     steps:
       - name: Checkout source
@@ -36,11 +36,11 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install --no-binary=Pillow -r requirements.txt
-      - name: Validate Sarvam Bulbul v3 key
+      - name: Validate Giggy Malayalam TTS key
         shell: bash
         run: |
-          if [ -z "${SARVAM_API_KEY}" ]; then
-            echo "::error::Add SARVAM_API_KEY to repository Actions secrets."
+          if [ -z "${GIGGY_API_KEY}" ]; then
+            echo "::error::Add GIGGY_API_KEY to repository Actions secrets."
             exit 1
           fi
       - name: Select offline Malayalam script
