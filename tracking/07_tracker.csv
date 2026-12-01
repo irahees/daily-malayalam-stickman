@@ -4,7 +4,7 @@ batch_date_ist,video,platform,title,scheduled_date_ist,scheduled_time_ist,status
 2026-11-14,02.mp4,instagram,കേരളത്തിലെ കടകൾ അടച്ചാൽ?,2026-11-16,19:30,sent,6af83a69bb36d0090903bc3a,180,468.6,5.27,88,0,,0,,Buffer metrics snapshot 2026-11-16 20:21 IST; total watch time reported as 7.81 minutes.
 2026-11-14,02.mp4,youtube,കേരളത്തിലെ കടകൾ അടച്ചാൽ?,2026-11-16,18:30,sent,6af83a6ad16af15d4d0b4eea,0,,,,,,,,Buffer metrics snapshot 2026-11-16 18:52 IST; views only available in Buffer.
 2026-11-14,03.mp4,instagram,ഒരു രൂപ ഇല്ലാതായാൽ?,2026-11-17,19:30,cancelled,6af83a6bd16af15d4d0b4f45,,,,,,,,,Cancelled to keep the first test week to four posts per platform; not published.
-2026-11-14,03.mp4,youtube,ഒരു രൂപ ഇല്ലാതായാൽ?,2026-11-17,18:30,cancelled,6af83a6bd16af15d4d0b4f6d,,,,,,,,,Cancelled to keep the first test week to four posts per platform; not published.
+2026-11-14,03.mp4,youtube,ഒരു രൂപ ഇല്ലാതായാൽ?,2026-12-01,15:02,sent,6b0e943d007dac407a894f85,,,,,,,,,Published via Buffer shareNow; https://www.youtube.com/watch?v=VP6gNkP_ki4
 2026-11-14,04.mp4,instagram,ഇന്റർനെറ്റ് ഇല്ലാത്ത ഒരു ദിവസം,2026-11-18,19:30,scheduled,6af83a6c4b28296eb14f087f,,,,,,,,,Buffer post verified; scheduled status is not proof of publication.
 2026-11-14,04.mp4,youtube,ഇന്റർനെറ്റ് ഇല്ലാത്ത ഒരു ദിവസം,2026-11-18,18:30,scheduled,6af83a6cbb36d0090903bcef,,,,,,,,,Buffer post verified; scheduled status is not proof of publication.
 2026-11-14,05.mp4,instagram,ഒരു മഴത്തുള്ളിയുടെ യാത്ര,2026-11-19,19:30,cancelled,6af83a6dbb36d0090903bd3b,,,,,,,,,Cancelled to keep the first test week to four posts per platform; not published.
