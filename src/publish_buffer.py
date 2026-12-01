@@ -8,6 +8,7 @@ import urllib.request
 from pathlib import Path
 
 ENDPOINT = "https://api.buffer.com"
+ACTIVE_STATUSES = {"draft", "needs_approval", "scheduled", "sending", "sent"}
 
 
 def graphql(api_key: str, query: str, variables: dict | None = None) -> dict:
@@ -15,10 +16,7 @@ def graphql(api_key: str, query: str, variables: dict | None = None) -> dict:
     request = urllib.request.Request(
         ENDPOINT,
         data=payload,
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        },
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
         method="POST",
     )
     try:
@@ -26,15 +24,22 @@ def graphql(api_key: str, query: str, variables: dict | None = None) -> dict:
             result = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
         details = error.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Buffer API HTTP {error.code}: {details[:1200]}") from error
+        raise RuntimeError(f"Buffer API HTTP {error.code}: {details[:1000]}") from error
+    except (urllib.error.URLError, TimeoutError) as error:
+        raise RuntimeError(f"Buffer connection failed: {error}") from error
     if result.get("errors"):
-        raise RuntimeError("Buffer GraphQL error: " + json.dumps(result["errors"], ensure_ascii=False)[:1600])
-    return result.get("data") or {}
+        raise RuntimeError("Buffer GraphQL error: " + "; ".join(
+            str(item.get("message", "unknown")) for item in result["errors"]
+        ))
+    if "data" not in result:
+        raise RuntimeError("Buffer returned no GraphQL data.")
+    return result["data"]
 
 
 def main() -> None:
     api_key = os.getenv("BUFFER_API_KEY", "").strip()
     video_url = os.getenv("BUFFER_VIDEO_URL", "").strip()
+    expected_channel = os.getenv("BUFFER_YOUTUBE_CHANNEL_NAME", "Simuli Malayalam").strip()
     if not api_key:
         raise RuntimeError("BUFFER_API_KEY is missing in GitHub Actions secrets.")
     if not video_url.startswith("https://"):
@@ -45,112 +50,100 @@ def main() -> None:
     story_files = list(artifact_dir.rglob("story.json"))
     if len(video_files) != 1:
         raise RuntimeError(f"Expected exactly one MP4 in the downloaded artifact; found {len(video_files)}.")
-    if not story_files:
-        raise RuntimeError("story.json was not found in the downloaded video artifact.")
+    if len(story_files) != 1:
+        raise RuntimeError(f"Expected exactly one story.json; found {len(story_files)}.")
     story = json.loads(story_files[0].read_text(encoding="utf-8"))
-    title = str(story.get("title") or "Malayalam Short").strip()[:100]
-    scenes = story.get("scenes") or []
-    question = str(scenes[-1]).strip() if scenes else "നിങ്ങളുടെ അഭിപ്രായം കമന്റിൽ പറയൂ."
-    hashtags = "#Malayalam #Kerala #Knowledge #Reels #Shorts"
-    caption = f"{title}\n\n{question}\n\n{hashtags}"
-    description = f"{title}\n\n" + "\n".join(str(line).strip() for line in scenes)
-    description += f"\n\n{hashtags}\n\n#YouTubeShorts"
+    title = str(story.get("title") or "Simuli Malayalam Short").strip()[:100]
+    scenes = [str(line).strip() for line in story.get("scenes") or [] if str(line).strip()]
+    if not scenes:
+        raise RuntimeError("Story has no narration scenes.")
+    description = title + "\n\n" + "\n".join(scenes)
+    description += "\n\n#Malayalam #Kerala #Knowledge #YouTubeShorts"
 
-    org_data = graphql(api_key, """
-      query GetOrganizations {
-        account {
-          organizations { id name }
-        }
-      }
-    """)
-    organizations = (org_data.get("account") or {}).get("organizations") or []
+    organizations = graphql(api_key, """
+      query GetOrganizations { account { organizations { id name } } }
+    """).get("account", {}).get("organizations") or []
     if not organizations:
-        raise RuntimeError("No Buffer organization is connected to this API key.")
+        raise RuntimeError("No Buffer organization is connected.")
 
-    channels = []
+    matches = []
+    matched_organization_id = None
     for organization in organizations:
-        channel_data = graphql(api_key, """
+        data = graphql(api_key, """
           query GetChannels($organizationId: OrganizationId!) {
             channels(input: { organizationId: $organizationId }) {
-              id name displayName service isQueuePaused
+              id name displayName service isDisconnected isLocked isQueuePaused
             }
           }
         """, {"organizationId": organization["id"]})
-        channels.extend(channel_data.get("channels") or [])
+        for channel in data.get("channels") or []:
+            name = str(channel.get("displayName") or channel.get("name") or "").strip()
+            if name.casefold() == expected_channel.casefold() and str(channel.get("service", "")).lower() == "youtube":
+                matches.append(channel)
+                matched_organization_id = organization["id"]
 
-    targets = {}
-    for service in ("instagram", "youtube"):
-        matches = [
-            channel for channel in channels
-            if str(channel.get("service", "")).lower() == service
-        ]
-        if len(matches) > 1:
-            names = ", ".join(str(item.get("name")) for item in matches)
-            raise RuntimeError(f"More than one active {service} channel found ({names}); refusing to guess.")
-        if not matches:
-            raise RuntimeError(f"No active {service} channel found in the connected Buffer organizations.")
-        targets[service] = matches[0]
+    if len(matches) != 1:
+        raise RuntimeError(
+            f"Expected exactly one YouTube Buffer channel named {expected_channel!r}; found {len(matches)}."
+        )
+    channel = matches[0]
+    if channel.get("isDisconnected") or channel.get("isLocked") or channel.get("isQueuePaused"):
+        raise RuntimeError(f"YouTube Buffer channel {expected_channel!r} is not publish-ready.")
 
-    def create_post(service: str, channel: dict) -> None:
-        if service == "instagram":
-            text = caption
-            metadata = {
-                "instagram": {
-                    "type": "reel",
-                    "shouldShareToFeed": True,
-                    "isAiGenerated": True,
-                }
-            }
-        else:
-            text = description
-            metadata = {
-                "youtube": {
-                    "title": title,
-                    "categoryId": "27",
-                    "isAiGenerated": True,
-                }
-            }
-
-        mutation = """
-          mutation CreateVideoPost($input: CreatePostInput!) {
-            createPost(input: $input) {
-              ... on PostActionSuccess {
-                post { id status dueAt channelId }
-              }
-              ... on MutationError { message }
-            }
-          }
-        """
-        variables = {
-            "input": {
-                "text": text,
-                "channelId": channel["id"],
-                "schedulingType": "automatic",
-                "mode": "shareNow",
-                "assets": [{
-                    "video": {
-                        "url": video_url,
-                        "metadata": {"thumbnailOffset": 1200},
-                    }
-                }],
-                "metadata": metadata,
-                "aiAssisted": True,
-            }
+    existing = graphql(api_key, """
+      query ExistingPosts($first: Int!, $input: PostsInput!) {
+        posts(first: $first, input: $input) {
+          edges { node { id status assets { source } } }
         }
-        result = graphql(api_key, mutation, variables)
-        action = result.get("createPost") or {}
-        if action.get("message"):
-            raise RuntimeError(f"Buffer rejected the {service} post: {action['message']}")
-        post = action.get("post")
-        if not post or not post.get("id"):
-            raise RuntimeError(f"Buffer returned no successful post for {service}: {json.dumps(action)[:1000]}")
-        print(f"BUFFER_{service.upper()}_POST_ID={post['id']}")
-        print(f"BUFFER_{service.upper()}_STATUS={post.get('status', 'unknown')}")
+      }
+    """, {"first": 100, "input": {
+        "organizationId": matched_organization_id,
+        "filter": {"channelIds": [channel["id"]]},
+    }})
+    for edge in (existing.get("posts") or {}).get("edges") or []:
+        post = edge.get("node") or {}
+        if str(post.get("status", "")).lower() in ACTIVE_STATUSES:
+            if any(asset.get("source") == video_url for asset in post.get("assets") or []):
+                print(f"Already present in Buffer; skipping duplicate. post_id={post.get('id')}")
+                return
 
-    for service in ("instagram", "youtube"):
-        channel = targets[service]
-        print(f"Publishing to {service}: {channel.get('name') or channel.get('displayName') or channel['id']}")
-        create_post(service, channel)
+    mutation = """
+      mutation CreateVideoPost($input: CreatePostInput!) {
+        createPost(input: $input) {
+          ... on PostActionSuccess { post { id status dueAt channelId } }
+          ... on MutationError { message }
+        }
+      }
+    """
+    data = graphql(api_key, mutation, {"input": {
+        "text": description,
+        "channelId": channel["id"],
+        "schedulingType": "automatic",
+        "mode": "shareNow",
+        "assets": [{"video": {"url": video_url, "metadata": {"title": title, "thumbnailOffset": 1200}}}],
+        "metadata": {"youtube": {
+            "title": title,
+            "categoryId": "27",
+            "privacy": "public",
+            "notifySubscribers": True,
+            "madeForKids": False,
+            "isAiGenerated": True,
+        }},
+        "aiAssisted": True,
+    }})
+    action = data.get("createPost") or {}
+    if action.get("message"):
+        raise RuntimeError(f"Buffer rejected the YouTube post: {action['message']}")
+    post = action.get("post") or {}
+    if not post.get("id"):
+        raise RuntimeError("Buffer did not confirm a YouTube post ID.")
+    print(json.dumps({
+        "channel": expected_channel,
+        "post_id": post["id"],
+        "status": post.get("status"),
+        "due_at": post.get("dueAt"),
+        "service": "youtube",
+    }, ensure_ascii=False))
 
 
 if __name__ == "__main__":

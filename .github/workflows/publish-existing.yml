@@ -15,6 +15,14 @@ on:
           - "false"
           - "true"
         default: "false"
+      youtube_channel:
+        description: "Target YouTube channel"
+        required: true
+        type: choice
+        options:
+          - "Simuli Malayalam"
+          - "simuli_english"
+        default: "Simuli Malayalam"
 
 permissions:
   contents: write
@@ -32,6 +40,7 @@ jobs:
     env:
       BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
       VIDEO_ARTIFACT_DIR: video-artifact
+      BUFFER_YOUTUBE_CHANNEL_NAME: ${{ inputs.youtube_channel || 'Simuli Malayalam' }}
     steps:
       - name: Checkout publishing script
         uses: actions/checkout@v4
@@ -82,5 +91,5 @@ jobs:
             gh release create "$TAG" "$VIDEO#$ASSET" --title "Approved Malayalam Short ${{ inputs.video_run_id }}" --notes "Reviewed and approved single-video upload."
           fi
           echo "BUFFER_VIDEO_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}" >> "$GITHUB_ENV"
-      - name: Publish approved video through Buffer
+      - name: Publish approved video to YouTube through Buffer
         run: python src/publish_buffer.py
