@@ -15,6 +15,14 @@ on:
           - "false"
           - "true"
         default: "false"
+      youtube_channel:
+        description: "Target YouTube channel"
+        required: true
+        type: choice
+        options:
+          - "Simuli Malayalam"
+          - "simuli_english"
+        default: "Simuli Malayalam"
 
 permissions:
   contents: write
@@ -31,7 +39,7 @@ jobs:
     timeout-minutes: 20
     env:
       BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-      VIDEO_ARTIFACT_DIR: video-artifact\n      BUFFER_YOUTUBE_CHANNEL_NAME: Simuli Malayalam
+      VIDEO_ARTIFACT_DIR: video-artifact\n      BUFFER_YOUTUBE_CHANNEL_NAME: ${{ inputs.youtube_channel || 'Simuli Malayalam' }}
     steps:
       - name: Checkout publishing script
         uses: actions/checkout@v4
