@@ -630,29 +630,11 @@ def create_voice(text: str, destination: Path) -> None:
     if not api_key:
         raise RuntimeError("GIGGY_API_KEY is missing. Add it to GitHub Actions repository secrets.")
 
-    # Prefer an explicitly configured voice; otherwise discover a public Malayalam voice.
-    voice_id = os.environ.get("GIGGY_VOICE_ID", "").strip()
-    if not voice_id:
-        voices_request = urllib.request.Request(
-            "https://api.giggy.ai/v1/voices?language=Malayalam&limit=20",
-            headers={"xi-api-key": api_key, "Accept": "application/json"},
-            method="GET",
-        )
-        try:
-            with urllib.request.urlopen(voices_request, timeout=45) as response:
-                voices_payload = json.loads(response.read().decode("utf-8"))
-        except Exception as error:
-            raise RuntimeError("Giggy could not return its Malayalam voice list: " + type(error).__name__) from error
-        voices = voices_payload.get("voices", []) if isinstance(voices_payload, dict) else []
-        if not voices:
-            raise RuntimeError("Giggy returned no public Malayalam voices. Set GIGGY_VOICE_ID to a valid Malayalam voice UUID.")
-        selected = voices[0]
-        voice_id = str(selected.get("voice_id", "")).strip()
-        if not voice_id:
-            raise RuntimeError("Giggy's first Malayalam voice did not include voice_id.")
-        voice_name = str(selected.get("name") or selected.get("display_name") or "Malayalam voice")
-    else:
-        voice_name = "configured Malayalam voice"
+    # Default to the user-selected public Giggy Malayalam voice (Vijayan Kumar).
+    # GIGGY_VOICE_ID remains an optional override for deliberate future voice changes.
+    default_voice_id = "1766d8a7-69da-5346-8385-6339598f6a95"
+    voice_id = os.environ.get("GIGGY_VOICE_ID", "").strip() or default_voice_id
+    voice_name = "Vijayan Kumar" if voice_id == default_voice_id else "configured Malayalam voice"
 
     request_body = {
         "text": text,
