@@ -37,7 +37,7 @@ def _request(
     if not api_key:
         raise ElevenLabsError("ELEVENLABS_API_KEY is not configured.")
     body = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    headers = {"xi-api-key": api_key, "Accept": "application/json"}
+    headers = {"xi-api-key": api_key, "Accept": "audio/mpeg" if path.startswith("/text-to-speech/") else "application/json"}
     if body is not None:
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(API_BASE + path, data=body, headers=headers, method=method)
