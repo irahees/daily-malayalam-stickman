@@ -1,0 +1,69 @@
+name: Upload and dynamically schedule approved YouTube Shorts
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_run_id:
+        description: "Successful daily-batch GitHub Actions run ID containing the six reviewed videos"
+        required: true
+        type: string
+      approved:
+        description: "Explicitly approve uploading these exact six videos"
+        required: true
+        type: choice
+        options: ["false", "true"]
+        default: "false"
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: youtube-upload-scheduler
+  cancel-in-progress: false
+
+jobs:
+  upload-and-schedule:
+    if: ${{ inputs.approved == 'true' && inputs.video_run_id != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_CHANNEL_ID: ${{ secrets.YOUTUBE_CHANNEL_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install YouTube API client
+        run: pip install "google-api-python-client>=2.150,<3" "google-auth>=2.35,<3" "google-auth-httplib2>=0.2,<1" "google-auth-oauthlib>=1.2,<2"
+      - name: Download the selected six-video artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: malayalam-daily-reels
+          path: selected-artifact
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.video_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upload and schedule from genuine audience activity data
+        run: |
+          python src/publish_youtube.py \
+            --artifact-dir selected-artifact \
+            --audience-csv tracking/youtube_audience_activity.csv \
+            --ledger tracking/youtube_uploads.csv \
+            --run-id "${{ inputs.video_run_id }}"
+      - name: Persist YouTube upload ledger even if a later step fails
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          if [ -f tracking/youtube_uploads.csv ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add tracking/youtube_uploads.csv
+            if ! git diff --cached --quiet; then
+              git commit -m "Record YouTube upload and scheduling results"
+              git push origin HEAD:main
+            fi
+          fi
