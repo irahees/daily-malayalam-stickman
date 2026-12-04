@@ -127,6 +127,7 @@ def main() -> None:
         tags = [str(tag).lstrip("#")[:100] for tag in metadata.get("hashtags", [])]
         request = youtube.videos().insert(
             part="snippet,status",
+            notifySubscribers=False,
             body={
                 "snippet": {"title": title, "description": description, "tags": tags[:30], "categoryId": "27"},
                 "status": {"privacyStatus": "private", "publishAt": publish_at.astimezone(ZoneInfo("UTC")).isoformat().replace("+00:00", "Z"), "selfDeclaredMadeForKids": False},
