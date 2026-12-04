@@ -7,7 +7,10 @@ import requests
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 
-REQUIRED_SCOPES = {\n    "https://www.googleapis.com/auth/youtube.upload",\n    "https://www.googleapis.com/auth/youtube.readonly",\n}
+REQUIRED_SCOPES = {
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.readonly",
+}
 TOKEN_INFO_URL = "https://oauth2.googleapis.com/tokeninfo"
 
 
