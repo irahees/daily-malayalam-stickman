@@ -8,6 +8,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from create_brief import STORIES
+from extra_stories import EXTRA_STORIES
+
+STORIES.extend(EXTRA_STORIES)
 import create_video
 
 ROOT = Path(__file__).resolve().parents[1]
