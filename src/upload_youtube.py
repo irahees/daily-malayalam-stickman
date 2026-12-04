@@ -12,7 +12,7 @@ BATCH=ROOT/"output"/"batch"
 MANIFEST=ROOT/"tracking"/"youtube_uploads.json"
 TRACKER=ROOT/"tracking"/"07_tracker.csv"
 TOPICS=ROOT/"topics.csv"
-SCOPE="https://www.googleapis.com/auth/youtube.upload"
+SCOPES=["https://www.googleapis.com/auth/youtube.upload","https://www.googleapis.com/auth/youtube.readonly"]
 TRACKER_FIELDS=["batch_date_ist","video","platform","title","scheduled_date_ist","scheduled_time_ist","status","buffer_post_id","views","watch_time_seconds","average_watch_time_seconds","reach","shares","sends","saves","follows","notes"]
 TOPIC_FIELDS=["topic","title","batch_date_ist","video"]
 
@@ -89,7 +89,7 @@ def main():
             raise RuntimeError("Invalid video or missing metadata: "+path.name)
     # Save the never-repeat ledger before any network-dependent OAuth step.
     persist_generated_ledgers(videos)
-    creds=Credentials(token=None,refresh_token=env("YOUTUBE_REFRESH_TOKEN"),token_uri="https://oauth2.googleapis.com/token",client_id=env("YOUTUBE_CLIENT_ID"),client_secret=env("YOUTUBE_CLIENT_SECRET"),scopes=[SCOPE])
+    creds=Credentials(token=None,refresh_token=env("YOUTUBE_REFRESH_TOKEN"),token_uri="https://oauth2.googleapis.com/token",client_id=env("YOUTUBE_CLIENT_ID"),client_secret=env("YOUTUBE_CLIENT_SECRET"),scopes=SCOPES)
     expected=env("YOUTUBE_CHANNEL_ID")
     creds.refresh(Request())
     yt=build("youtube","v3",credentials=creds,cache_discovery=False)
