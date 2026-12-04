@@ -7,7 +7,7 @@ import requests
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 
-REQUIRED_SCOPE = "https://www.googleapis.com/auth/youtube.upload"
+REQUIRED_SCOPES = {\n    "https://www.googleapis.com/auth/youtube.upload",\n    "https://www.googleapis.com/auth/youtube.readonly",\n}
 TOKEN_INFO_URL = "https://oauth2.googleapis.com/tokeninfo"
 
 
@@ -39,7 +39,7 @@ def main() -> int:
         token_uri="https://oauth2.googleapis.com/token",
         client_id=client_id,
         client_secret=client_secret,
-        scopes=[REQUIRED_SCOPE],
+        scopes=sorted(REQUIRED_SCOPES),
     )
 
     try:
@@ -65,13 +65,16 @@ def main() -> int:
         return 1
 
     granted_scopes = set(token_info.get("scope", "").split())
-    if REQUIRED_SCOPE not in granted_scopes:
-        print("ERROR: OAuth token is valid, but it does not include the YouTube upload scope.")
-        print("Re-authorize with https://www.googleapis.com/auth/youtube.upload.")
+    missing_scopes = REQUIRED_SCOPES - granted_scopes
+    if missing_scopes:
+        print("ERROR: OAuth token is valid but is missing required YouTube permissions:")
+        for scope in sorted(missing_scopes):
+            print(" - " + scope)
+        print("Re-authorize with BOTH required scopes in the OAuth Playground, then replace YOUTUBE_REFRESH_TOKEN in GitHub Secrets.")
         return 1
 
     print("SUCCESS: Google OAuth refresh-token authentication works.")
-    print("SUCCESS: The token includes the YouTube upload permission.")
+    print("SUCCESS: The token includes YouTube upload and read-only permissions.")
     print(f"Configured target channel ID format is valid: {channel_id[:2]}…{channel_id[-4:]}")
     print("SAFE CHECK ONLY: No video was uploaded, modified, or scheduled.")
     print("Note: This check does not prove that the configured channel ID belongs to the authorized Google account.")
