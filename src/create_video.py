@@ -634,7 +634,7 @@ def create_voice(text: str, destination: Path) -> None:
         voice_id = os.environ.get("ELEVENLABS_VOICE_ID", "").strip()
         if not api_key or not voice_id:
             raise RuntimeError("Set ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID in GitHub Actions secrets.")
-        model_id = os.environ.get("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2").strip()
+        model_id = os.environ.get("ELEVENLABS_MODEL_ID", "eleven_v4").strip()
         mp3 = destination.with_suffix(".mp3")
         try:
             usage = generate_speech(
@@ -686,7 +686,7 @@ def create_voice(text: str, destination: Path) -> None:
             "xi-api-key": api_key,
             "Content-Type": "application/json",
             "Accept": "audio/mpeg",
-            "Idempotency-Key": "simuli-" + hashlib.sha256((voice_id + "\\0" + text).encode("utf-8")).hexdigest(),
+            "Idempotency-Key": "simuli-" + hashlib.sha256((voice_id + "\0" + text).encode("utf-8")).hexdigest(),
         },
         method="POST",
     )
