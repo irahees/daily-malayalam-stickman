@@ -86,7 +86,7 @@ Add these GitHub Actions repository secrets when you want to use ElevenLabs:
 - `ELEVENLABS_VOICE_ID` — the voice ID from your ElevenLabs account.
 
 Set the workflow environment variable `TTS_PROVIDER` to `elevenlabs`. Optional:
-- `ELEVENLABS_MODEL_ID` — defaults to `eleven_multilingual_v2`.
+- `ELEVENLABS_MODEL_ID` — defaults to `eleven_v4`.
 
 The provider checks `GET /v1/user/subscription` before generation, stops early when the account has insufficient remaining characters and no enabled overage, retries temporary network/429/5xx failures, converts the returned MP3 to the renderer's WAV input, and prints a usage summary without exposing credentials. It never changes account entitlements or bypasses provider quotas.
 
