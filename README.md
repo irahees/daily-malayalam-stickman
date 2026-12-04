@@ -75,3 +75,25 @@ pip install -r requirements.txt
 python -m compileall -q src tests
 python -m unittest discover -s tests -v
 ```
+
+
+## Optional ElevenLabs TTS provider
+
+The 2D renderer in `src/create_video.py` supports the official ElevenLabs API as an optional provider. Giggy remains the default, so existing runs are unchanged.
+
+Add these GitHub Actions repository secrets when you want to use ElevenLabs:
+- `ELEVENLABS_API_KEY` — an API key with Text to Speech permission.
+- `ELEVENLABS_VOICE_ID` — the voice ID from your ElevenLabs account.
+
+Set the workflow environment variable `TTS_PROVIDER` to `elevenlabs`. Optional:
+- `ELEVENLABS_MODEL_ID` — defaults to `eleven_multilingual_v2`.
+
+The provider checks `GET /v1/user/subscription` before generation, stops early when the account has insufficient remaining characters and no enabled overage, retries temporary network/429/5xx failures, converts the returned MP3 to the renderer's WAV input, and prints a usage summary without exposing credentials. It never changes account entitlements or bypasses provider quotas.
+
+For English, keep the existing free/local TTS route; this integration is an optional voice provider and does not require using ElevenLabs for both channels.
+
+Run the focused tests with:
+
+```bash
+python -m unittest tests.test_elevenlabs_tts -v
+```
