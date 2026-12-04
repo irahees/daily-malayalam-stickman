@@ -12,6 +12,7 @@ import urllib.request
 from pathlib import Path
 from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
+from elevenlabs_tts import generate_speech
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
@@ -623,9 +624,43 @@ def draw_scene_frame(index: int, line: str, title: str, frame: int, scene_frames
     sky.save(FRAMES / f"frame_{output_frame:06d}.jpg", quality=92, subsampling=0, optimize=True)
 
 def create_voice(text: str, destination: Path) -> None:
-    """Generate Malayalam narration with Giggy's REST Batch TTS API."""
+    """Generate narration using the selected provider (Giggy by default)."""
     if not text.strip():
         raise RuntimeError("Narration text is empty.")
+
+    provider = os.environ.get("TTS_PROVIDER", "giggy").strip().lower()
+    if provider == "elevenlabs":
+        api_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+        voice_id = os.environ.get("ELEVENLABS_VOICE_ID", "").strip()
+        if not api_key or not voice_id:
+            raise RuntimeError("Set ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID in GitHub Actions secrets.")
+        model_id = os.environ.get("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2").strip()
+        mp3 = destination.with_suffix(".mp3")
+        try:
+            usage = generate_speech(
+                text, voice_id, mp3, model_id=model_id, api_key=api_key
+            )
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(mp3),
+                "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", str(destination)
+            ], check=True, timeout=120)
+        except Exception as error:
+            mp3.unlink(missing_ok=True)
+            raise RuntimeError(f"ElevenLabs Malayalam TTS failed: {error}") from error
+        finally:
+            mp3.unlink(missing_ok=True)
+        if not destination.is_file() or destination.stat().st_size < 1024:
+            raise RuntimeError("ElevenLabs MP3 to WAV conversion failed.")
+        print(
+            "ElevenLabs TTS complete: "
+            f"{usage.get('characters_sent')} chars; "
+            f"account usage {usage.get('characters_used_after')}/"
+            f"{usage.get('character_limit')}."
+        )
+        return
+    if provider != "giggy":
+        raise RuntimeError("Unsupported TTS_PROVIDER. Choose 'giggy' or 'elevenlabs'.")
+
     api_key = os.environ.get("GIGGY_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("GIGGY_API_KEY is missing. Add it to GitHub Actions repository secrets.")
@@ -651,7 +686,7 @@ def create_voice(text: str, destination: Path) -> None:
             "xi-api-key": api_key,
             "Content-Type": "application/json",
             "Accept": "audio/mpeg",
-            "Idempotency-Key": "simuli-" + hashlib.sha256((voice_id + "\0" + text).encode("utf-8")).hexdigest(),
+            "Idempotency-Key": "simuli-" + hashlib.sha256((voice_id + "\\0" + text).encode("utf-8")).hexdigest(),
         },
         method="POST",
     )
@@ -678,7 +713,6 @@ def create_voice(text: str, destination: Path) -> None:
     if not destination.is_file() or destination.stat().st_size < 1024:
         raise RuntimeError("Giggy MP3 to WAV conversion failed.")
     print("Giggy Batch Malayalam voice selected: " + voice_name)
-
 
 def probe_duration(audio: Path) -> float:
     result = subprocess.run(
