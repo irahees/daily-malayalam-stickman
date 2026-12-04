@@ -4,6 +4,10 @@ on:
   workflow_run:
     workflows: ["Daily Malayalam Video Batch"]
     types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - "tracking/upload-trigger.json"
 
 permissions:
   contents: write
@@ -15,21 +19,28 @@ concurrency:
 
 jobs:
   upload:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    if: ${{ github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Download the exact successful generation run
-        uses: actions/download-artifact@v4
-        with:
-          name: malayalam-daily-reels
-          path: output/batch
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+      - name: Download the exact successful generation artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            RUN_ID="$(jq -r '.run_id' tracking/upload-trigger.json)"
+          else
+            RUN_ID="$WORKFLOW_RUN_ID"
+          fi
+          test "$RUN_ID" -gt 0
+          echo "Downloading batch artifact from run $RUN_ID"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name malayalam-daily-reels --dir output/batch
+          test "$(find output/batch -maxdepth 1 -name '*.mp4' | wc -l)" -eq 6
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -42,17 +53,19 @@ jobs:
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_CHANNEL_ID: ${{ secrets.YOUTUBE_CHANNEL_ID }}
         run: python src/upload_youtube.py
-      - name: Save upload IDs and tracker statuses
+      - name: Save generated topics, upload IDs and tracker status
         if: always()
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tracking/07_tracker.csv
+          git add topics.csv tracking/07_tracker.csv
           if [ -f tracking/youtube_uploads.json ]; then git add tracking/youtube_uploads.json; fi
           if git diff --cached --quiet; then
-            echo "No new upload records."
+            echo "No new ledger or upload records."
           else
-            git commit -m "Record private YouTube batch uploads"
+            git commit -m "Persist generated topics and private YouTube uploads"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
