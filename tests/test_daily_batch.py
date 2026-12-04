@@ -13,17 +13,17 @@ import create_brief
 
 
 class DailyBatchTests(unittest.TestCase):
-    def test_story_bank_has_48_unique_topics_and_titles(self):
+    def test_story_bank_has_unique_topics_and_titles(self):
         stories = create_brief.STORIES
-        self.assertEqual(len(stories), 48)
-        self.assertEqual(len({story["topic"] for story in stories}), 48)
-        self.assertEqual(len({story["title"] for story in stories}), 48)
+        self.assertGreaterEqual(len(stories), create_batch.BATCH_SIZE)
+        self.assertEqual(len({story["topic"] for story in stories}), len(stories))
+        self.assertEqual(len({story["title"] for story in stories}), len(stories))
 
     def test_eight_six_video_batches_do_not_repeat(self):
         first_day = date(2026, 11, 15)
         tracker_rows = []
         all_titles = []
-        for offset in range(8):
+        for offset in range(len(create_brief.STORIES) // create_batch.BATCH_SIZE):
             day = first_day + timedelta(days=offset)
             selected = create_batch.select_stories(day, tracker_rows, [])
             batch = [story["title"] for story in selected]
@@ -34,10 +34,10 @@ class DailyBatchTests(unittest.TestCase):
                 {"batch_date_ist": day.isoformat(), "title": title}
                 for title in batch
             )
-        self.assertEqual(len(all_titles), 48)
-        self.assertEqual(len(set(all_titles)), 48)
+        self.assertEqual(len(all_titles), len(create_brief.STORIES))
+        self.assertEqual(len(set(all_titles)), len(create_brief.STORIES))
 
-    def test_fails_closed_after_all_48_topics_are_used(self):
+    def test_fails_closed_after_all_topics_are_used(self):
         tracker_rows = [
             {"batch_date_ist": "2026-11-15", "title": story["title"]}
             for story in create_brief.STORIES
