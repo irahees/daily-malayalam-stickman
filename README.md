@@ -95,5 +95,5 @@ For English, keep the existing free/local TTS route; this integration is an opti
 Run the focused tests with:
 
 ```bash
-python -m unittest tests.test_elevenlabs_tts -v
+python -m unittest discover -s tests -p 'test_elevenlabs_tts.py' -v
 ```
