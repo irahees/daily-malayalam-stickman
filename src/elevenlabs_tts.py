@@ -94,7 +94,7 @@ def generate_speech(
     voice_id: str,
     destination: str | Path,
     *,
-    model_id: str = "eleven_multilingual_v2",
+    model_id: str = "eleven_v4",
     output_format: str = "mp3_44100_128",
     api_key: str | None = None,
 ) -> dict[str, Any]:
