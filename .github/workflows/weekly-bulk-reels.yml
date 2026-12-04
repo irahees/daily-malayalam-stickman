@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: "30 2 * * *" # Daily 08:00 IST; generation and storage only
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/extra_stories.py'
 
 permissions:
   contents: write
