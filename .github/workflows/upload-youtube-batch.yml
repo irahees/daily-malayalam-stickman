@@ -43,6 +43,7 @@ jobs:
           YOUTUBE_CHANNEL_ID: ${{ secrets.YOUTUBE_CHANNEL_ID }}
         run: python src/upload_youtube.py
       - name: Save upload IDs and tracker statuses
+        if: always()
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
