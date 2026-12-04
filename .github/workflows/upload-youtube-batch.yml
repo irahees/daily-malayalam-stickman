@@ -1,6 +1,12 @@
 name: Upload fresh Malayalam batch to YouTube
 
 on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Successful generation run ID containing the six-video artifact"
+        required: true
+        default: "47334418893"
   workflow_run:
     workflows: ["Daily Malayalam Video Batch"]
     types: [completed]
@@ -30,10 +36,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           WORKFLOW_RUN_ID: ${{ github.event.workflow_run.id }}
+          INPUT_RUN_ID: ${{ inputs.run_id }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
             RUN_ID="$(jq -r '.run_id' tracking/upload-trigger.json)"
+          elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            RUN_ID="$INPUT_RUN_ID"
           else
             RUN_ID="$WORKFLOW_RUN_ID"
           fi
